@@ -1,0 +1,2 @@
+![alt text](<WhatsApp Image 2026-07-08 at 4.40.22 PM.jpeg>)Please do the Loads page as per this reference - Please keep in mind that the number reference has been given alongside explanations too ..
+When we select “new load” - Please go to the current “create load” page (We will send a photo reference for how to update that page once we create it).

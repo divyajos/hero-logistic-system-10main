@@ -1,0 +1,1 @@
+![alt text](<WhatsApp Image 2026-07-07 at 2.44.42 PM-1.jpeg>)    I have taken a look at that and the “COMMAND Centre” for company panel and there are multiple differences - Please mirror the given reference photo for the command centre. There is about 16 points with explanations. Please finish now and send back ASAP ..
