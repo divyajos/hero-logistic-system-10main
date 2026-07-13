@@ -35,6 +35,7 @@ import AILoadBuilder from './AILoadBuilder';
 import MyTicketsDashboard from './MyTicketsDashboard';
 import OpenTicketsDashboard from './OpenTicketsDashboard';
 import KnowledgeBaseDashboard from './KnowledgeBaseDashboard';
+import DriversListDashboard from './DriversListDashboard';
 
 
 const SimpleModal = ({ isOpen, onClose, title, children }) => {
@@ -10309,7 +10310,7 @@ export default function CompanyAdminDashboard({ activeTab, setActiveTab }) {
   }
 
   if (activeTab === 'drivers') {
-    return <DriversDashboardView />;
+    return <DriversListDashboard />;
   }
 
   if (activeTab === 'customers') {

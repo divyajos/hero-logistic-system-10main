@@ -100,13 +100,15 @@ export default function DashboardLayout({ role: roleProp }) {
       <div className="flex-1 flex flex-col min-w-0 bg-[#F8FAFC]">
         
         {/* Top Header */}
-        <TopNavbar 
+        {activeTab !== 'drivers' && (
+          <TopNavbar 
           onNotificationClick={() => setNotificationsOpen(!notificationsOpen)} 
           notificationCount={unreadCount}
           onMenuClick={() => setMobileSidebarOpen(!mobileSidebarOpen)}
           activeTab={activeTab}
           setActiveTab={setActiveTab}
         />
+        )}
 
         {/* Global Notifications Tray */}
         <NotificationCenter
@@ -114,7 +116,7 @@ export default function DashboardLayout({ role: roleProp }) {
           onClose={() => setNotificationsOpen(false)}
         />
 
-        <main className="flex-1 p-3 sm:p-4 md:p-6 overflow-y-auto max-w-7xl mx-auto w-full min-w-0 animate-fade-in">
+        <main className={`flex-1 overflow-y-auto w-full min-w-0 animate-fade-in ${activeTab === 'drivers' ? 'p-0' : 'p-3 sm:p-4 md:p-6 max-w-7xl mx-auto'}`}>
           {renderDashboard(activeRole, activeTab)}
         </main>
       </div>
