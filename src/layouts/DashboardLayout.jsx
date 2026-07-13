@@ -116,7 +116,7 @@ export default function DashboardLayout({ role: roleProp }) {
           onClose={() => setNotificationsOpen(false)}
         />
 
-        <main className={`flex-1 overflow-y-auto w-full min-w-0 animate-fade-in ${activeTab === 'drivers' ? 'p-0' : 'p-3 sm:p-4 md:p-6 max-w-7xl mx-auto'}`}>
+        <main className={`flex-1 overflow-y-auto w-full min-w-0 animate-fade-in ${activeTab === 'drivers' ? 'p-0' : activeTab === 'branches' ? 'p-3 sm:p-4 md:p-6 w-full max-w-none' : 'p-3 sm:p-4 md:p-6 max-w-7xl mx-auto'}`}>
           {renderDashboard(activeRole, activeTab)}
         </main>
       </div>

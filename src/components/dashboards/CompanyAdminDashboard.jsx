@@ -36,6 +36,8 @@ import MyTicketsDashboard from './MyTicketsDashboard';
 import OpenTicketsDashboard from './OpenTicketsDashboard';
 import KnowledgeBaseDashboard from './KnowledgeBaseDashboard';
 import DriversListDashboard from './DriversListDashboard';
+import vectorWorldMap from '../../assets/vector_world_map.png';
+import sydneyDepot from '../../assets/sydney_depot.png';
 
 
 const SimpleModal = ({ isOpen, onClose, title, children }) => {
@@ -2007,7 +2009,7 @@ const EditLoadConsole = ({ load, onBack, onSave, triggerToast }) => {
                     )}
                   </div>
 
-                  {/* Tabs */}
+        {/* Tabs */}
                   <div className="flex gap-2">
                     <button
                       type="button"
@@ -5717,16 +5719,76 @@ const VehiclesDashboardView = () => {
   );
 };
 
+const LeafletMapResizeFix = () => {
+  const map = useMap();
+  React.useEffect(() => {
+    map.invalidateSize();
+    const timer = setTimeout(() => {
+      map.invalidateSize();
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [map]);
+  return null;
+};
+
 // ===== OPERATIONS: BRANCHES DASHBOARD VIEW =====
 const BranchesDashboardView = () => {
+  const greenMarkerIcon = React.useMemo(() => L.divIcon({
+    className: 'custom-marker-green',
+    html: '<div style="background-color: #10B981; width: 10px; height: 10px; border-radius: 50%; border: 2px solid white; box-shadow: 0 0 4px rgba(0,0,0,0.3);"></div>',
+    iconSize: [12, 12],
+    iconAnchor: [6, 6]
+  }), []);
+
+  const orangeMarkerIcon = React.useMemo(() => L.divIcon({
+    className: 'custom-marker-orange',
+    html: '<div style="background-color: #F59E0B; width: 10px; height: 10px; border-radius: 50%; border: 2px solid white; box-shadow: 0 0 4px rgba(0,0,0,0.3);"></div>',
+    iconSize: [12, 12],
+    iconAnchor: [6, 6]
+  }), []);
+
+  const greyMarkerIcon = React.useMemo(() => L.divIcon({
+    className: 'custom-marker-grey',
+    html: '<div style="background-color: #9CA3AF; width: 10px; height: 10px; border-radius: 50%; border: 2px solid white; box-shadow: 0 0 4px rgba(0,0,0,0.3);"></div>',
+    iconSize: [12, 12],
+    iconAnchor: [6, 6]
+  }), []);
+
   const [branches, setBranches] = React.useState([
-    { id: 'SYD-CENTRAL', name: 'Sydney Central Depot', type: 'PRIMARY DEPOT', status: 'Online', score: '98% Score', address: 'STRATHFIELD, NSW 2135', phone: '+61 2 9111 2222', hours: '24/7', leadInitials: 'MA', leadName: 'MICHAEL ADAMS', staff: 42, vehicles: 18, storage: 92, storageLabel: 'Full', progressColor: 'bg-red-500' },
-    { id: 'MEL-DEPOT', name: 'Melbourne Depot', type: 'PRIMARY DEPOT', status: 'Online', score: '84% Score', address: 'TULLAMARINE, VIC 3043', phone: '+61 3 9222 3333', hours: '24/7', leadInitials: 'SM', leadName: 'SARAH MITCHELL', staff: 14, vehicles: 6, storage: 45, storageLabel: 'Ok', progressColor: 'bg-yellow-400' },
-    { id: 'BNE-PORT', name: 'Brisbane Port Branch', type: 'LOCAL BRANCH', status: 'Maintenance', score: '72% Score', address: 'LYTTON, QLD 4178', phone: '+61 7 3444 5555', hours: '12/6', leadInitials: 'LS', leadName: 'LIAM SMITH', staff: 28, vehicles: 12, storage: 78, storageLabel: 'Ok', progressColor: 'bg-yellow-400' }
+    { name: 'Sydney Head Office', code: 'SYD-HO', company: 'Hero Logistics Pty Ltd', country: 'Australia', flag: '🇦🇺', state: 'NSW', manager: 'Sarah Mitchell', status: 'Active', loads: 245 },
+    { name: 'Melbourne Branch', code: 'MEL-001', company: 'Hero Logistics Pty Ltd', country: 'Australia', flag: '🇦🇺', state: 'VIC', manager: 'James Patel', status: 'Active', loads: 189 },
+    { name: 'Brisbane Branch', code: 'BNE-001', company: 'Hero Logistics Pty Ltd', country: 'Australia', flag: '🇦🇺', state: 'QLD', manager: 'David Williams', status: 'Active', loads: 156 },
+    { name: 'Perth Branch', code: 'PER-001', company: 'Hero Logistics Pty Ltd', country: 'Australia', flag: '🇦🇺', state: 'WA', manager: 'Michael Brown', status: 'Active', loads: 98 },
+    { name: 'Adelaide Branch', code: 'ADL-001', company: 'Hero Logistics Pty Ltd', country: 'Australia', flag: '🇦🇺', state: 'SA', manager: 'Lisa Johnson', status: 'Active', loads: 76 },
+    { name: 'Auckland Branch', code: 'AKL-001', company: 'Hero Logistics NZ Ltd', country: 'New Zealand', flag: '🇳🇿', state: 'Auckland', manager: 'Mark Thompson', status: 'Active', loads: 142 },
+    { name: 'Christchurch Branch', code: 'CHC-001', company: 'Hero Logistics NZ Ltd', country: 'New Zealand', flag: '🇳🇿', state: 'Canterbury', manager: 'Emma Wilson', status: 'Active', loads: 67 },
+    { name: 'Darwin Branch', code: 'DRW-001', company: 'Hero Logistics Pty Ltd', country: 'Australia', flag: '🇦🇺', state: 'NT', manager: 'Daniel Lee', status: 'Pending Setup', loads: 0 },
+    { name: 'Gold Coast Branch', code: 'GCS-001', company: 'Hero Logistics Pty Ltd', country: 'Australia', flag: '🇦🇺', state: 'QLD', manager: 'Ryan Clarke', status: 'Inactive', loads: 12 },
+    { name: 'Newcastle Branch', code: 'NEW-001', company: 'Hero Logistics Pty Ltd', country: 'Australia', flag: '🇦🇺', state: 'NSW', manager: 'Sophie Taylor', status: 'Inactive', loads: 8 },
+    { name: 'Wollongong Branch', code: 'WOL-001', company: 'Hero Logistics Pty Ltd', country: 'Australia', flag: '🇦🇺', state: 'NSW', manager: 'Jack Smith', status: 'Active', loads: 45 },
+    { name: 'Geelong Branch', code: 'GEE-001', company: 'Hero Logistics Pty Ltd', country: 'Australia', flag: '🇦🇺', state: 'VIC', manager: 'Thomas Green', status: 'Active', loads: 32 },
+    { name: 'Hobart Branch', code: 'HOB-001', company: 'Hero Logistics Pty Ltd', country: 'Australia', flag: '🇦🇺', state: 'TAS', manager: 'Olivia Harris', status: 'Active', loads: 19 },
+    { name: 'Canberra Branch', code: 'CBR-001', company: 'Hero Logistics Pty Ltd', country: 'Australia', flag: '🇦🇺', state: 'ACT', manager: 'William Davis', status: 'Pending Setup', loads: 0 },
+    { name: 'Wellington Branch', code: 'WLG-001', company: 'Hero Logistics NZ Ltd', country: 'New Zealand', flag: '🇳🇿', state: 'Wellington', manager: 'Chloe Taylor', status: 'Active', loads: 54 },
+    { name: 'Hamilton Branch', code: 'HAM-001', company: 'Hero Logistics NZ Ltd', country: 'New Zealand', flag: '🇳🇿', state: 'Waikato', manager: 'Lucas Martin', status: 'Active', loads: 41 },
+    { name: 'Dunedin Branch', code: 'DUN-001', company: 'Hero Logistics NZ Ltd', country: 'New Zealand', flag: '🇳🇿', state: 'Otago', manager: 'Zoe Walker', status: 'Closed', loads: 2 },
+    { name: 'Cairns Branch', code: 'CNS-001', company: 'Hero Logistics Pty Ltd', country: 'Australia', flag: '🇦🇺', state: 'QLD', manager: 'Ethan Hall', status: 'Closed', loads: 1 }
   ]);
   const [showAddForm, setShowAddForm] = React.useState(false);
   const [selectedBranch, setSelectedBranch] = React.useState(null);
   const [search, setSearch] = React.useState('');
+  const [selectedCountry, setSelectedCountry] = React.useState('All Countries');
+  const [selectedStatus, setSelectedStatus] = React.useState('All Status');
+  const [currentPage, setCurrentPage] = React.useState(1);
+  const [activeMenuCode, setActiveMenuCode] = React.useState(null);
+  const pageSize = 10;
+
+  React.useEffect(() => {
+    const handleOutsideClick = () => setActiveMenuCode(null);
+    document.addEventListener('click', handleOutsideClick);
+    return () => document.removeEventListener('click', handleOutsideClick);
+  }, []);
+
   const [newBranch, setNewBranch] = React.useState({
     id: '',
     name: '',
@@ -5741,32 +5803,114 @@ const BranchesDashboardView = () => {
   const handleAddBranch = (e) => {
     e.preventDefault();
     const initials = newBranch.managerName.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || 'XX';
-    const storagePercent = Math.min(Math.max(Math.floor((parseInt(newBranch.storageSpace) || 1000) / 20), 10), 95);
     const newObj = {
-      id: newBranch.id.toUpperCase() || 'NEW-DEPOT',
       name: newBranch.name || 'New Logistics Depot',
-      type: newBranch.type.toUpperCase(),
-      status: 'Online',
-      score: '100% Score',
-      address: newBranch.address || 'UNKNOWN REGION',
-      phone: newBranch.phone || '+61 2 9000 0000',
-      hours: newBranch.workingHours || '24/7',
-      leadInitials: initials,
-      leadName: newBranch.managerName || 'Staff Lead',
-      staff: 15,
-      vehicles: 8,
-      storage: storagePercent,
-      storageLabel: storagePercent > 85 ? 'Full' : 'Ok',
-      progressColor: storagePercent > 85 ? 'bg-red-500' : 'bg-yellow-400'
+      code: newBranch.id.toUpperCase() || 'NEW-DEPOT',
+      company: 'Hero Logistics Pty Ltd',
+      country: newBranch.type === 'Primary Depot' ? 'Australia' : 'New Zealand',
+      flag: newBranch.type === 'Primary Depot' ? '🇦🇺' : '🇳🇿',
+      state: newBranch.address.split(',')[1]?.trim() || 'NSW',
+      manager: newBranch.managerName || 'Staff Lead',
+      status: 'Active',
+      loads: 0
     };
     setBranches([...branches, newObj]);
     setShowAddForm(false);
     setNewBranch({ id: '', name: '', type: 'Local Branch', address: '', managerName: '', phone: '', workingHours: '08:00 - 18:00', storageSpace: '1000' });
   };
 
-  const filtered = branches.filter(b => b.name.toLowerCase().includes(search.toLowerCase()) || b.id.toLowerCase().includes(search.toLowerCase()));
+  const handleExport = () => {
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(filtered, null, 2));
+    const downloadAnchor = document.createElement('a');
+    downloadAnchor.setAttribute("href", dataStr);
+    downloadAnchor.setAttribute("download", "branches_export.json");
+    document.body.appendChild(downloadAnchor);
+    downloadAnchor.click();
+    downloadAnchor.remove();
+  };
+
+  const filtered = branches.filter(b => {
+    const matchesSearch = b.name.toLowerCase().includes(search.toLowerCase()) ||
+                          b.code.toLowerCase().includes(search.toLowerCase()) ||
+                          b.manager.toLowerCase().includes(search.toLowerCase()) ||
+                          b.state.toLowerCase().includes(search.toLowerCase());
+    
+    const matchesCountry = selectedCountry === 'All Countries' || b.country === selectedCountry;
+    const matchesStatus = selectedStatus === 'All Status' || b.status === selectedStatus;
+    
+    return matchesSearch && matchesCountry && matchesStatus;
+  });
+
+  const totalPages = Math.ceil(filtered.length / pageSize);
+  const startIndex = (currentPage - 1) * pageSize;
+  const paginated = filtered.slice(startIndex, startIndex + pageSize);
 
   const [cockpitTab, setCockpitTab] = React.useState('Overview');
+  const [wagesSubTab, setWagesSubTab] = React.useState('Timesheet');
+  const [leaveFilter, setLeaveFilter] = React.useState('All Requests');
+  const [clockState, setClockState] = React.useState('idle'); // idle | working | break
+  const [wagesModal, setWagesModal] = React.useState(null); // { type, data }
+  const [timesheetRows, setTimesheetRows] = React.useState([
+    { name: 'Sarah Mitchell', init: 'SM', dept: 'Operations', payType: 'Salary', payRate: '$100,000 / year', checkIn: '8:30 AM\nQR Code\nOffice Entrance', breaks: '12:30 PM - 1:00 PM (30m)', checkOut: '5:30 PM\nQR Code\nOffice Entrance', hours: '8.00', estWages: '—', status: 'Completed' },
+    { name: 'James Patel', init: 'JP', dept: 'Dispatch', payType: 'Hourly', payRate: '$35.00 / hr', checkIn: '7:45 AM\nNFC Tap\nOffice Entrance', breaks: '12:15 PM - 12:45 PM (30m)', checkOut: '5:15 PM\nQR Code\nOffice Entrance', hours: '9.00', estWages: '$315.00', status: 'Completed' },
+    { name: 'Lisa Johnson', init: 'LJ', dept: 'Accounts', payType: 'Hourly', payRate: '$30.00 / hr', checkIn: '9:00 AM\nQR Code\nFront Desk', breaks: '1:00 PM - 1:30 PM (30m)', checkOut: '5:30 PM\nQR Code\nFront Desk', hours: '7.50', estWages: '$225.00', status: 'Completed' },
+    { name: 'Michael Brown', init: 'MB', dept: 'Maintenance', payType: 'Hourly', payRate: '$38.00 / hr', checkIn: '6:30 AM\nQR Code\nWorkshop Gate', breaks: '11:00 AM - 11:15 AM (15m)', checkOut: '3:45 PM\nQR Code\nWorkshop Gate', hours: '9.00', estWages: '$342.00', status: 'Completed' },
+    { name: 'David Williams', init: 'DW', dept: 'Warehouse', payType: 'Hourly', payRate: '$32.00 / hr', checkIn: '7:00 AM\nNFC Tap\nWarehouse Door', breaks: '12:00 PM - 12:30 PM (30m)', checkOut: '4:30 PM\nQR Code\nWarehouse Door', hours: '8.00', estWages: '$256.00', status: 'Completed' },
+    { name: 'Emma Wilson', init: 'EW', dept: 'Administration', payType: 'Hourly', payRate: '$28.00 / hr', checkIn: '8:15 AM\nNFC Tap\nOffice Entrance', breaks: '1:15 PM - 1:45 PM (30m)', checkOut: '5:30 PM\nNFC Tap\nOffice Entrance', hours: '7.00', estWages: '$196.00', status: 'Completed' },
+    { name: 'Daniel Lee', init: 'DL', dept: 'Dispatch', payType: 'Hourly', payRate: '$30.00 / hr', checkIn: '8:00 AM\nQR Code\nOffice Entrance', breaks: '12:30 PM - 1:00 PM (30m)', checkOut: '4:30 PM\nQR Code\nOffice Entrance', hours: '8.00', estWages: '$240.00', status: 'Completed' },
+    { name: 'Sophie Taylor', init: 'ST', dept: 'Compliance', payType: 'Hourly', payRate: '$33.00 / hr', checkIn: '8:45 AM\nNFC Tap\nOffice Entrance', breaks: '1:00 PM - 1:30 PM (30m)', checkOut: '5:15 PM\nNFC Tap\nOffice Entrance', hours: '7.50', estWages: '$247.50', status: 'Completed' }
+  ]);
+  const [leaveRows, setLeaveRows] = React.useState([
+    { name: 'James Patel', type: 'Annual Leave', start: '20 May 2025', end: '22 May 2025', days: '3.0', reason: 'Family vacation', status: 'Pending', applied: '14 May 2025' },
+    { name: 'Lisa Johnson', type: 'Sick Leave', start: '14 May 2025', end: '14 May 2025', days: '1.0', reason: 'Medical appointment', status: 'Approved', applied: '13 May 2025' },
+    { name: 'David Williams', type: 'Annual Leave', start: '2 Jun 2025', end: '6 Jun 2025', days: '5.0', reason: 'Overseas trip', status: 'Approved', applied: '10 May 2025' },
+    { name: 'Emma Wilson', type: 'Personal Leave', start: '21 May 2025', end: '21 May 2025', days: '1.0', reason: 'Personal matters', status: 'Rejected', applied: '12 May 2025' }
+  ]);
+  const [assetSubTab, setAssetSubTab] = React.useState('All (24)');
+  const [assetModal, setAssetModal] = React.useState(null); // { type, data }
+  const [assetRows, setAssetRows] = React.useState([
+    { reg: 'B-Double 101\nNSW 1AB2CD', type: 'Truck', typeBg: 'bg-blue-50 text-blue-650 border-blue-100', category: 'Rigid Truck', assigned: 'Sydney Head Office Fleet', status: 'Active', condition: 'Good', nextService: '15 Jun 2025\nin 26 days', urgent: false, icon: '🚛' },
+    { reg: 'Trailer T-21\nNSW TT21', type: 'Trailer', typeBg: 'bg-amber-50 text-amber-650 border-amber-105', category: 'Curtain Sider', assigned: 'Sydney Head Office Fleet', status: 'Active', condition: 'Good', nextService: '10 Jun 2025\nin 21 days', urgent: false, icon: '🚌' },
+    { reg: 'Forklift FL-03\nHERO-FL03', type: 'Asset', typeBg: 'bg-purple-50 text-purple-650 border-purple-100', category: 'Forklift', assigned: 'Warehouse 1\nSydney HO', status: 'Active', condition: 'Good', nextService: '27 May 2025\nin 7 days', urgent: true, icon: '🏗️' },
+    { reg: 'Container C-1001\nHERO-C1001', type: 'Asset', typeBg: 'bg-purple-50 text-purple-650 border-purple-100', category: 'Container 20ft', assigned: 'Yard - Sydney HO', status: 'Active', condition: 'Fair', nextService: 'N/A', urgent: false, icon: '📦' },
+    { reg: 'Pallet Jack PJ-07\nHERO-PJ07', type: 'Asset', typeBg: 'bg-purple-50 text-purple-650 border-purple-100', category: 'Material Handling', assigned: 'Warehouse 1\nSydney HO', status: 'Active', condition: 'Good', nextService: '05 Jun 2025\nin 16 days', urgent: false, icon: '🔧' },
+    { reg: 'Generator GEN-02\nHERO-GEN02', type: 'Asset', typeBg: 'bg-purple-50 text-purple-650 border-purple-100', category: 'Power Equipment', assigned: 'Yard - Sydney HO', status: 'Active', condition: 'Good', nextService: '18 Jun 2025\nin 29 days', urgent: false, icon: '⚡' },
+    { reg: 'Scanner SC-12\nHERO-SC12', type: 'Asset', typeBg: 'bg-purple-50 text-purple-650 border-purple-100', category: 'IT Equipment', assigned: 'Sydney Head Office', status: 'Active', condition: 'Good', nextService: 'N/A', urgent: false, icon: '💻' },
+    { reg: 'Ute UTE-05\nNSW UTE05', type: 'Vehicle', typeBg: 'bg-emerald-50 text-emerald-650 border-emerald-100', category: 'Light Vehicle', assigned: 'Sydney Head Office Fleet', status: 'Active', condition: 'Good', nextService: '30 May 2025\nin 10 days', urgent: false, icon: '🚙' }
+  ]);
+  const [staffSearch, setStaffSearch] = React.useState('');
+  const [selectedStaffRole, setSelectedStaffRole] = React.useState('All Roles');
+  const [selectedStaffDept, setSelectedStaffDept] = React.useState('All Departments');
+  const [selectedStaffStatus, setSelectedStaffStatus] = React.useState('All Status');
+  const [activeStaffMenuIndex, setActiveStaffMenuIndex] = React.useState(null);
+  const [staffCurrentPage, setStaffCurrentPage] = React.useState(1);
+
+  React.useEffect(() => {
+    const handleOutsideStaffClick = () => setActiveStaffMenuIndex(null);
+    document.addEventListener('click', handleOutsideStaffClick);
+    return () => document.removeEventListener('click', handleOutsideStaffClick);
+  }, []);
+
+  const [staffList, setStaffList] = React.useState([
+    { name: 'Sarah Mitchell', email: 'sarah.mitchell@herologistics.com.au', role: 'Branch Manager', primary: true, dept: 'Operations', pay: 'Salary\n$100,000 / year', permissions: 'Full Access', status: 'Active', login: '15 May 2025\n10:15 AM', init: 'SM' },
+    { name: 'James Patel', email: 'james.patel@herologistics.com.au', role: 'Dispatch Supervisor', dept: 'Dispatch', pay: 'Hourly\n$35.00 / hr', permissions: '38 / 72', status: 'Active', login: '15 May 2025\n09:42 AM', init: 'JP' },
+    { name: 'Lisa Johnson', email: 'lisa.johnson@herologistics.com.au', role: 'Accounts Coordinator', dept: 'Accounts', pay: 'Hourly\n$30.00 / hr', permissions: '24 / 72', status: 'Active', login: '14 May 2025\n04:30 PM', init: 'LJ' },
+    { name: 'Michael Brown', email: 'michael.brown@herologistics.com.au', role: 'Workshop Manager', dept: 'Maintenance', pay: 'Hourly\n$38.00 / hr', permissions: '42 / 72', status: 'Active', login: '15 May 2025\n08:10 AM', init: 'MB' },
+    { name: 'David Williams', email: 'david.williams@herologistics.com.au', role: 'Warehouse Supervisor', dept: 'Warehouse', pay: 'Hourly\n$32.00 / hr', permissions: '30 / 72', status: 'Active', login: '14 May 2025\n11:20 AM', init: 'DW' },
+    { name: 'Emma Wilson', email: 'emma.wilson@herologistics.com.au', role: 'Administrator', dept: 'Administration', pay: 'Hourly\n$28.00 / hr', permissions: '45 / 72', status: 'Active', login: '13 May 2025\n03:05 PM', init: 'EW' },
+    { name: 'Daniel Lee', email: 'daniel.lee@herologistics.com.au', role: 'Dispatcher', dept: 'Dispatch', pay: 'Hourly\n$30.00 / hr', permissions: '28 / 72', status: 'Active', login: '15 May 2025\n07:55 AM', init: 'DL' },
+    { name: 'Sophie Taylor', email: 'sophie.taylor@herologistics.com.au', role: 'Safety Officer', dept: 'Compliance', pay: 'Hourly\n$33.00 / hr', permissions: '26 / 72', status: 'Active', login: '14 May 2025\n01:18 PM', init: 'ST' },
+    { name: 'Chris Lee', email: 'chris.lee@herologistics.com.au', role: 'Dispatcher', dept: 'Dispatch', pay: 'Hourly\n$30.00 / hr', permissions: '28 / 72', status: 'Active', login: '15 May 2025\n07:12 AM', init: 'CL' },
+    { name: 'Ryan Clarke', email: 'ryan.clarke@herologistics.com.au', role: 'Dispatcher', dept: 'Dispatch', pay: 'Hourly\n$30.00 / hr', permissions: '28 / 72', status: 'Active', login: '14 May 2025\n02:30 PM', init: 'RC' },
+    { name: 'Thomas Green', email: 'thomas.green@herologistics.com.au', role: 'Warehouse Assistant', dept: 'Warehouse', pay: 'Hourly\n$25.00 / hr', permissions: '18 / 72', status: 'Active', login: '15 May 2025\n06:45 AM', init: 'TG' },
+    { name: 'Olivia Harris', email: 'olivia.harris@herologistics.com.au', role: 'Warehouse Assistant', dept: 'Warehouse', pay: 'Hourly\n$25.00 / hr', permissions: '18 / 72', status: 'Active', login: '13 May 2025\n11:00 AM', init: 'OH' },
+    { name: 'Mark Thompson', email: 'mark.thompson@herologistics.com.au', role: 'Yard Controller', dept: 'Operations', pay: 'Hourly\n$32.00 / hr', permissions: '22 / 72', status: 'Inactive', login: '15 May 2025\n08:50 AM', init: 'MT' },
+    { name: 'Jack Smith', email: 'jack.smith@herologistics.com.au', role: 'Driver Coordinator', dept: 'Operations', pay: 'Hourly\n$30.00 / hr', permissions: '28 / 72', status: 'Inactive', login: '15 May 2025\n09:12 AM', init: 'JS' },
+    { name: 'Chloe Taylor', email: 'chloe.taylor@herologistics.com.au', role: 'Accounts Assistant', dept: 'Accounts', pay: 'Hourly\n$26.00 / hr', permissions: '20 / 72', status: 'On Leave', login: '12 May 2025\n04:00 PM', init: 'CT' },
+    { name: 'Lucas Martin', email: 'lucas.martin@herologistics.com.au', role: 'Maintenance Assistant', dept: 'Maintenance', pay: 'Hourly\n$27.00 / hr', permissions: '20 / 72', status: 'On Leave', login: '10 May 2025\n02:15 PM', init: 'LM' },
+    { name: 'Zoe Walker', email: 'zoe.walker@herologistics.com.au', role: 'Compliance Supervisor', dept: 'Compliance', pay: 'Hourly\n$35.00 / hr', permissions: '32 / 72', status: 'Inactive', login: '08 May 2025\n09:00 AM', init: 'ZW' },
+    { name: 'Ethan Hall', email: 'ethan.hall@herologistics.com.au', role: 'Safety Inspector', dept: 'Compliance', pay: 'Hourly\n$32.00 / hr', permissions: '25 / 72', status: 'Inactive', login: '07 May 2025\n10:30 AM', init: 'EH' }
+  ]);
   const [branchOnline, setBranchOnline] = React.useState(true);
   const [showAddStaffInline, setShowAddStaffInline] = React.useState(false);
   const [roster, setRoster] = React.useState([
@@ -5787,449 +5931,2657 @@ const BranchesDashboardView = () => {
     setShowAddStaffInline(false);
   };
 
-  // Render 1: Manage Specific Branch Details Page
-  if (selectedBranch) {
-    const tabsList = ['Overview', `Authority (${roster.length})`, 'Drivers (4)', 'Fleet (5)', 'Recent Jobs'];
+  // Render 1: Manage Specific Branch Details Page (Cockpit view)
+    if (selectedBranch) {
+    const tabsList = ['Overview', 'Staff & Permissions', 'Time Attendance & Wages', 'Assets & Fleet', 'Performance', 'Documents', 'Settings', 'Activity History'];
 
     return (
-      <div className="p-2 sm:p-6 text-left bg-gray-50/50 min-h-screen">
-        {/* Header Cockpit */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 border-b border-gray-200 pb-5">
-          <div className="flex items-start gap-3.5">
-            <button
-              onClick={() => {
-                setSelectedBranch(null);
-                setCockpitTab('Overview');
-              }}
-              className="p-2 bg-white border border-gray-200 rounded-xl hover:bg-gray-100 transition-colors text-gray-600 cursor-pointer shadow-xs mt-1"
-            >
-              <ChevronLeft size={16} />
-            </button>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-2xl font-black text-gray-900 tracking-tight">{selectedBranch.name}</h1>
-                <span className="px-2 py-0.5 text-[9px] font-black bg-yellow-100 text-yellow-800 rounded">{selectedBranch.type}</span>
-                <span className={`px-2 py-0.5 text-[9px] font-black rounded ${branchOnline ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'
-                  }`}>
-                  {branchOnline ? 'ONLINE' : 'OFFLINE'}
-                </span>
-              </div>
-              <p className="text-[11px] text-gray-400 font-bold mt-1 tracking-wider uppercase">
-                📍 {selectedBranch.address} &nbsp;·&nbsp; 📞 {selectedBranch.phone} &nbsp;·&nbsp; 🕒 {selectedBranch.hours}
-              </p>
+      <div className="p-2 sm:p-6 text-left bg-[#F8FAFC] min-h-screen">
+        {/* Breadcrumbs */}
+        {(() => {
+          const subLabel = cockpitTab === 'Staff & Permissions' ? 'Staff & Permissions' : cockpitTab === 'Time Attendance & Wages' ? 'Time Attendance & Wages' : cockpitTab === 'Assets & Fleet' ? 'Branch Assets' : cockpitTab === 'Performance' ? 'Branch Performance Dashboard' : null;
+          return (
+            <div className="flex items-center gap-2 text-xs font-bold text-gray-400 mb-2">
+              <span>Home</span> <ChevronRight size={12} />
+              <span>Branches</span> <ChevronRight size={12} />
+              <span>Depot List</span> <ChevronRight size={12} />
+              <span className={subLabel ? 'text-gray-400 font-bold cursor-pointer hover:text-gray-600' : 'text-gray-900 font-semibold'} onClick={() => { if (subLabel) setCockpitTab('Overview'); }}>Branch Details</span>
+              {subLabel && (
+                <>
+                  <ChevronRight size={12} />
+                  <span className="text-gray-900 font-semibold">{subLabel}</span>
+                </>
+              )}
             </div>
+          );
+        })()}
+
+        {/* Header */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+          <div>
+            <h1 className="text-2xl font-black text-gray-900 flex items-center gap-2 tracking-tight">
+              {cockpitTab === 'Staff & Permissions' ? '7.3 Branch Staff & Permissions'
+                : cockpitTab === 'Time Attendance & Wages' ? '7.4 Branch Time Attendance & Wages'
+                : cockpitTab === 'Assets & Fleet' ? '7.5 Branch Assets & Fleet Assignments'
+                : cockpitTab === 'Performance' ? '7.6 Branch Performance Dashboard'
+                : '7.2 Branch Details'}
+              <span className="inline-flex items-center justify-center text-blue-600 bg-blue-50 border border-blue-200 rounded-full p-0.5 w-5 h-5 shadow-xs">
+                <Check className="w-3.5 h-3.5 stroke-[3]" />
+              </span>
+            </h1>
+            <p className="text-gray-500 text-sm mt-1">
+              {cockpitTab === 'Staff & Permissions' ? 'Manage branch staff, roles, permissions and time & pay settings.'
+                : cockpitTab === 'Time Attendance & Wages' ? 'Track staff time, attendance, leave and calculate wages.'
+                : cockpitTab === 'Assets & Fleet' ? 'View and manage all vehicles and assets assigned to this branch.'
+                : cockpitTab === 'Performance' ? 'Real-time overview of branch performance, KPIs and operational insights.'
+                : 'View and manage detailed information for this branch.'}
+            </p>
           </div>
 
           <div className="flex gap-2">
             <button
               onClick={() => {
-                setCockpitTab(`Authority (${roster.length})`);
-                setShowAddStaffInline(true);
+                if (cockpitTab !== 'Overview') {
+                  setCockpitTab('Overview');
+                } else {
+                  setSelectedBranch(null);
+                  setCockpitTab('Overview');
+                }
               }}
-              className="px-4 py-2 border border-gray-200 bg-white hover:bg-gray-50 rounded-xl text-xs font-bold text-gray-700 transition-all cursor-pointer flex items-center gap-1.5 shadow-xs"
+              className="px-4 py-2 border border-gray-250 bg-white hover:bg-gray-50 rounded-lg text-xs font-bold text-gray-700 transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs"
             >
-              <Plus size={14} /> Add Staff
+              <ChevronLeft size={14} /> {cockpitTab !== 'Overview' ? 'Back to Branch Details' : 'Back to Branch List'}
             </button>
-            <button className="px-4 py-2 border border-gray-200 bg-white hover:bg-gray-50 rounded-xl text-xs font-bold text-gray-700 transition-all cursor-pointer flex items-center gap-1.5 shadow-xs">
-              <Wrench size={14} /> Configure
+            {cockpitTab === 'Staff & Permissions' && (
+              <button onClick={() => alert('Invite Staff')} className="px-4 py-2 border border-[#4F46E5] text-[#4F46E5] hover:bg-[#4F46E5]/5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs">
+                <Plus size={14} className="stroke-[3]" /> Invite Staff
+              </button>
+            )}
+            {cockpitTab === 'Time Attendance & Wages' && (
+              <button onClick={() => alert('Export Timesheets')} className="px-4 py-2 border border-[#4F46E5] text-[#4F46E5] hover:bg-[#4F46E5]/5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs">
+                <Download size={14} /> Export Timesheets
+              </button>
+            )}
+            {cockpitTab === 'Assets & Fleet' && (
+              <button onClick={() => alert('Assign Asset/Vehicle')} className="px-4 py-2 border border-[#4F46E5] text-[#4F46E5] hover:bg-[#4F46E5]/5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs">
+                <Plus size={14} className="stroke-[3]" /> Assign Asset / Vehicle
+              </button>
+            )}
+            {cockpitTab === 'Performance' && (
+              <button onClick={() => alert('Export Dashboard')} className="px-4 py-2 border border-[#4F46E5] text-[#4F46E5] hover:bg-[#4F46E5]/5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs">
+                <Download size={14} /> Export Dashboard
+              </button>
+            )}
+            {cockpitTab === 'Overview' && (
+              <button onClick={() => alert('Edit Branch Details')} className="px-4 py-2 border border-[#4F46E5] text-[#4F46E5] hover:bg-[#4F46E5]/5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs">
+                <Edit size={14} /> Edit Branch
+              </button>
+            )}
+            <button className="px-4 py-2 border border-gray-250 bg-white hover:bg-gray-50 rounded-lg text-xs font-bold text-gray-700 transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs">
+              More Actions <ChevronDown size={14} />
             </button>
           </div>
         </div>
 
-        {/* Cockpit KPI Grid */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-6">
-          <div className="bg-white p-4 rounded-xl border border-gray-150 shadow-xs">
-            <span className="text-[9px] font-bold text-gray-400 uppercase tracking-widest block">Total Staff</span>
-            <strong className="text-xl font-black text-gray-900 block mt-1">{selectedBranch.staff + roster.length - 4}</strong>
-          </div>
-          <div className="bg-white p-4 rounded-xl border border-gray-150 shadow-xs">
-            <span className="text-[9px] font-bold text-gray-400 uppercase tracking-widest block">Drivers</span>
-            <strong className="text-xl font-black text-gray-900 block mt-1">{selectedBranch.vehicles}</strong>
-          </div>
-          <div className="bg-white p-4 rounded-xl border border-gray-150 shadow-xs">
-            <span className="text-[9px] font-bold text-gray-400 uppercase tracking-widest block">Fleet Assets</span>
-            <strong className="text-xl font-black text-gray-900 block mt-1">24</strong>
-          </div>
-          <div className="bg-white p-4 rounded-xl border border-gray-150 shadow-xs">
-            <span className="text-[9px] font-bold text-gray-400 uppercase tracking-widest block">Active Jobs</span>
-            <strong className="text-xl font-black text-gray-900 block mt-1">18</strong>
-          </div>
-          <div className="bg-white p-4 rounded-xl border border-gray-150 shadow-xs">
-            <span className="text-[9px] font-bold text-gray-400 uppercase tracking-widest block">Delivered Today</span>
-            <strong className="text-xl font-black text-gray-900 block mt-1">412</strong>
-          </div>
-          <div className="bg-white p-4 rounded-xl border border-gray-150 shadow-xs">
-            <span className="text-[9px] font-bold text-gray-400 uppercase tracking-widest block text-red-500">Issues</span>
-            <strong className="text-xl font-black text-red-500 block mt-1">3</strong>
-          </div>
-        </div>
-
-        {/* Dock capacity indicator */}
-        <div className="bg-white p-5 rounded-2xl border border-gray-150 mb-6 shadow-xs flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-          <div className="flex-grow w-full">
-            <div className="flex justify-between text-xs font-bold text-gray-700 mb-2">
-              <span>Dock Capacity</span>
-              <span>{selectedBranch.storage}%</span>
+        {/* Shared Branch Overview Card */}
+        {cockpitTab !== 'Performance' && (
+          <div className="bg-white rounded-2xl border border-gray-150 p-6 shadow-xs grid grid-cols-1 lg:grid-cols-5 gap-6 items-start mb-6 text-left">
+            <div className="lg:col-span-1 flex flex-col gap-3">
+              <div className="w-full h-28 rounded-xl overflow-hidden bg-gray-100 border border-gray-200">
+                <img src={sydneyDepot} alt="Sydney Head Office" className="w-full h-full object-cover" />
+              </div>
+              <button onClick={() => alert('Upload / Change Photo')} className="py-2 px-3 border border-gray-200 hover:bg-gray-50 rounded-lg text-[10px] font-bold text-gray-650 transition-colors shadow-2xs cursor-pointer text-center w-full bg-white">
+                Upload / Change Photo
+              </button>
             </div>
-            <div className="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden">
-              <div className="h-full bg-red-500" style={{ width: `${selectedBranch.storage}%` }} />
+            <div className="lg:col-span-4 grid grid-cols-1 sm:grid-cols-4 gap-4 text-xs font-semibold text-gray-755">
+              <div className="space-y-2">
+                <div className="flex items-center gap-2 mb-2">
+                  <h3 className="text-base font-black text-gray-900 leading-tight">{selectedBranch.name || 'Sydney Head Office'}</h3>
+                  <span className="px-2 py-0.5 text-[9px] font-black bg-emerald-50 text-emerald-600 border border-emerald-250 rounded">Active</span>
+                </div>
+                <div><span className="text-[10px] text-gray-400 font-bold block">Branch Code</span><span className="text-gray-900 font-bold font-mono">{selectedBranch.code || 'SYD-HO'}</span></div>
+                <div><span className="text-[10px] text-gray-400 font-bold block">Branch Type</span><span className="text-gray-900 font-bold">Head Office</span></div>
+              </div>
+              <div className="space-y-2 pt-1">
+                <div><span className="text-[10px] text-gray-400 font-bold block">Branch Manager</span><span className="text-gray-900 font-bold">{selectedBranch.manager || 'Sarah Mitchell'}</span></div>
+                <div><span className="text-[10px] text-gray-400 font-bold block">Phone</span><span className="text-gray-900 font-bold">+61 2 9123 4567</span></div>
+                <div><span className="text-[10px] text-gray-400 font-bold block">Email</span><span className="text-gray-950 font-bold break-all">sarah.mitchell@herologistics.com.au</span></div>
+              </div>
+              <div className="space-y-2 pt-1">
+                <div><span className="text-[10px] text-gray-400 font-bold block">Address</span><span className="text-gray-900 font-bold block leading-relaxed">25 Logistics Drive<br />Eastern Creek, NSW 2766<br />{selectedBranch.country || 'Australia'}</span></div>
+                <div><span className="text-[10px] text-gray-400 font-bold block">Time Zone</span><span className="text-gray-900 font-bold">Australia/Sydney (AEST)</span></div>
+              </div>
+              <div className="space-y-2 pt-1">
+                <div><span className="text-[10px] text-gray-400 font-bold block">Status</span><span className="flex items-center gap-1.5 font-bold text-emerald-650"><span className="w-2 h-2 rounded-full bg-emerald-500" /> Active</span></div>
+                <div><span className="text-[10px] text-gray-400 font-bold block">Established</span><span className="text-gray-900 font-bold">01 Jan 2020</span></div>
+                <div><span className="text-[10px] text-gray-400 font-bold block">Currency</span><span className="text-gray-900 font-bold">AUD - Australian Dollar</span></div>
+                <div><span className="text-[10px] text-gray-400 font-bold block">Payment Terms</span><span className="text-gray-900 font-bold">30 Days</span></div>
+              </div>
             </div>
           </div>
-          <div className="text-right flex-shrink-0">
-            <div className="text-xs font-black text-gray-900">18 Active Docks</div>
-            <span className="text-[10px] text-red-500 font-extrabold flex items-center gap-1 mt-0.5 justify-end">
-              ⚠️ Near Capacity
-            </span>
-          </div>
-        </div>
+        )}
 
-        {/* Main Tabbed Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Left 2 columns: Branch profile details and loads table */}
-          <div className="lg:col-span-2 space-y-6">
-            {/* Tabs */}
-            <div className="flex gap-2 border-b border-gray-200 pb-1.5 overflow-x-auto">
-              {tabsList.map((tab) => {
-                const isActive = cockpitTab.split(' ')[0] === tab.split(' ')[0];
-                return (
-                  <button
-                    key={tab}
-                    onClick={() => setCockpitTab(tab)}
-                    className={`px-3 py-1.5 text-xs font-bold rounded-lg cursor-pointer transition-all whitespace-nowrap ${isActive ? 'bg-white text-gray-900 shadow-xs' : 'text-gray-400 hover:text-gray-700'
-                      }`}
-                  >
-                    {tab}
+        {/* Tabs */}
+        {cockpitTab !== 'Performance' && (
+          <div className="flex gap-6 border-b border-gray-200 pb-1.5 mb-6 overflow-x-auto">
+            {tabsList.map((tab) => {
+              const isActive = cockpitTab === tab;
+              return (
+                <button
+                  key={tab}
+                  onClick={() => setCockpitTab(tab)}
+                  className={`pb-2 text-xs font-bold transition-all cursor-pointer relative whitespace-nowrap ${isActive ? 'text-[#4F46E5]' : 'text-gray-400 hover:text-gray-700'}`}
+                >
+                  {tab}
+                  {isActive && <div className="absolute bottom-[-6px] left-0 right-0 h-0.5 bg-[#4F46E5]" />}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Tab 1: Overview Content */}
+        {cockpitTab === 'Overview' && (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start mb-6">
+            {/* Left 2 columns: Details forms */}
+            <div className="lg:col-span-2 space-y-6">
+              
+                          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+              {/* 1. Branch Information */}
+              <div className="bg-white rounded-2xl border border-gray-150 p-6 shadow-xs">
+                <div className="flex justify-between items-center mb-5 pb-3 border-b border-gray-100">
+                  <h4 className="text-[10px] font-black uppercase tracking-wider text-gray-750">BRANCH INFORMATION</h4>
+                  <button className="p-1.5 border border-gray-200 rounded-lg hover:bg-gray-50 transition-all cursor-pointer shadow-3xs bg-white">
+                    <MapPin size={12} className="text-gray-500" />
                   </button>
-                );
-              })}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-3.5 gap-x-6 text-xs text-gray-600 font-semibold">
+                  <div>
+                    <span className="text-[10px] text-gray-400 font-bold block">Branch Name</span>
+                    <span className="text-gray-900 block mt-0.5">{selectedBranch.name}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-gray-400 font-bold block">Country</span>
+                    <span className="flex items-center gap-1.5 text-gray-900 mt-0.5">
+                      <img 
+                        src={selectedBranch.country === 'Australia' ? 'https://flagcdn.com/w20/au.png' : 'https://flagcdn.com/w20/nz.png'} 
+                        alt={selectedBranch.country} 
+                        className="w-5 h-3.5 object-cover rounded-xs border border-gray-100 shadow-3xs" 
+                      />
+                      <span>{selectedBranch.country}</span>
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-gray-400 font-bold block">Branch Code</span>
+                    <span className="text-gray-900 block mt-0.5 font-mono">{selectedBranch.code}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-gray-400 font-bold block">State / Region</span>
+                    <span className="text-gray-900 block mt-0.5">{selectedBranch.state}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-gray-400 font-bold block">Company</span>
+                    <span className="text-gray-900 block mt-0.5">{selectedBranch.company}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-gray-400 font-bold block">Postal Code</span>
+                    <span className="text-gray-900 block mt-0.5">2766</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-gray-400 font-bold block">Branch Type</span>
+                    <span className="text-gray-900 block mt-0.5">{selectedBranch.code === 'SYD-HO' ? 'Head Office' : 'Local Branch'}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-gray-400 font-bold block">Latitude / Longitude</span>
+                    <span className="text-gray-900 block mt-0.5">-33.8688, 150.9931</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-gray-400 font-bold block">Manager</span>
+                    <span className="text-gray-900 block mt-0.5">{selectedBranch.manager}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-gray-400 font-bold block">ABN</span>
+                    <span className="text-gray-900 block mt-0.5">12 345 678 901</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-gray-400 font-bold block">Phone</span>
+                    <span className="text-gray-900 block mt-0.5">+61 2 9123 4567</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-gray-400 font-bold block">ACN</span>
+                    <span className="text-gray-900 block mt-0.5">123 456 789</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-gray-400 font-bold block">Email</span>
+                    <span className="text-gray-900 block mt-0.5 break-all">sarah.mitchell@herologistics.com.au</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-gray-400 font-bold block">Default Currency</span>
+                    <span className="text-gray-900 block mt-0.5">
+                      {selectedBranch.country === 'New Zealand' ? 'NZD - New Zealand Dollar' : 'AUD - Australian Dollar'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-gray-400 font-bold block">Website</span>
+                    <span className="text-gray-900 block mt-0.5">www.herologistics.com.au</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* 2. Branch Contacts */}
+              <div className="bg-white rounded-2xl border border-gray-150 p-6 shadow-xs flex flex-col justify-between">
+                <div className="flex justify-between items-center mb-5 pb-3 border-b border-gray-100">
+                  <h4 className="text-[10px] font-black uppercase tracking-wider text-gray-755">BRANCH CONTACTS</h4>
+                  <button className="text-xs font-extrabold text-[#4F46E5] hover:underline flex items-center gap-1 cursor-pointer bg-transparent border-none">
+                    <Plus size={12} className="stroke-[3]" /> Add Contact
+                  </button>
+                </div>
+
+                <div className="space-y-3 text-xs">
+                  {[
+                    { name: 'Sarah Mitchell', role: 'Branch Manager', primary: true, phone: '+61 2 9123 4567', email: 'sarah.mitchell@herologistics.com.au', color: 'bg-purple-50 text-purple-600 border border-purple-100', icon: <User size={14} />, actions: ['message', 'phone', 'delete'] },
+                    { name: 'James Patel', role: 'Dispatch Supervisor', phone: '+61 2 9123 4568', email: 'james.patel@herologistics.com.au', color: 'bg-emerald-50 text-emerald-600 border border-emerald-100', icon: <User size={14} />, actions: ['edit', 'phone', 'mail'] },
+                    { name: 'Lisa Johnson', role: 'Accounts Coordinator', phone: '+61 2 9123 4569', email: 'lisa.johnson@herologistics.com.au', color: 'bg-amber-50 text-amber-600 border border-amber-100', icon: <User size={14} />, actions: ['message', 'phone', 'mail'] },
+                    { name: 'Michael Brown', role: 'Workshop Manager', phone: '+61 2 9123 4570', email: 'michael.brown@herologistics.com.au', color: 'bg-blue-50 text-blue-600 border border-blue-100', icon: <Wrench size={14} />, actions: ['edit', 'phone', 'mail'] }
+                  ].map((contact, idx) => (
+                    <div key={idx} className="bg-white border border-gray-150 rounded-xl p-3 flex items-center justify-between gap-3 shadow-3xs overflow-hidden">
+                      
+                      {/* Left: Avatar & Name details */}
+                      <div className="flex items-center gap-2.5 min-w-0 w-[42%] flex-shrink-0 overflow-hidden">
+                        <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${contact.color}`}>
+                          {contact.icon}
+                        </div>
+                        <div className="min-w-0 flex-1 overflow-hidden">
+                          <div className="flex items-center gap-1.5 min-w-0 overflow-hidden">
+                            <span className="font-bold text-gray-900 text-xs truncate whitespace-nowrap">{contact.name}</span>
+                            {contact.primary && (
+                              <span className="px-1.5 py-0.5 text-[8px] font-black bg-blue-50 text-blue-600 border border-blue-150 rounded flex-shrink-0">Primary</span>
+                            )}
+                          </div>
+                          <span className="text-[10px] text-gray-400 font-bold block mt-0.5 truncate whitespace-nowrap">{contact.role}</span>
+                        </div>
+                      </div>
+
+                      {/* Middle: Phone / Email details (Left-aligned middle column) */}
+                      <div className="min-w-0 w-[38%] flex-shrink-0 overflow-hidden text-left hidden sm:block">
+                        <span className="block text-gray-900 text-xs font-bold truncate whitespace-nowrap">{contact.phone}</span>
+                        <span className="block text-[9px] text-gray-450 font-semibold truncate whitespace-nowrap mt-0.5" title={contact.email}>{contact.email}</span>
+                      </div>
+
+                      {/* Right: Action buttons (styled as box buttons) */}
+                      <div className="flex justify-end gap-1.5 flex-shrink-0 w-[20%] min-w-[70px]">
+                        {contact.actions.map(act => {
+                          const btnClass = "w-7.5 h-7.5 border border-gray-200 bg-white hover:bg-gray-50 rounded-lg flex items-center justify-center text-gray-500 shadow-3xs cursor-pointer transition-colors flex-shrink-0";
+                          if (act === 'message') return <button key={act} onClick={() => alert('Message Contact')} className={btnClass}><MessageSquare size={12} /></button>;
+                          if (act === 'phone') return <button key={act} onClick={() => alert('Call Contact')} className={btnClass}><Phone size={12} /></button>;
+                          if (act === 'delete') return <button key={act} onClick={() => alert('Delete Contact')} className={`${btnClass} hover:text-red-655 hover:bg-red-50`}><Trash2 size={12} /></button>;
+                          if (act === 'edit') return <button key={act} onClick={() => alert('Edit Contact')} className={btnClass}><Edit size={12} /></button>;
+                          if (act === 'mail') return <button key={act} onClick={() => alert('Email Contact')} className={btnClass}><Mail size={12} /></button>;
+                          return null;
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>                <div className="pt-3 border-t border-gray-100 mt-3 text-right">
+                  <a href="#" className="text-[10px] font-bold text-[#4F46E5] hover:underline">View All Contacts ➔</a>
+                </div>
+              </div>
             </div>
 
-            {/* Tab 1: Overview */}
-            {cockpitTab.startsWith('Overview') && (
-              <>
-                {/* Profile Card */}
-                <div className="bg-white rounded-2xl border border-gray-150 p-6 shadow-xs">
-                  <div className="flex items-center gap-2 mb-6 text-gray-800">
-                    <Store size={15} />
-                    <h4 className="text-xs font-black uppercase tracking-wider">Branch Profile</h4>
+            {/* 3. Branch Settings */}
+              <div className="bg-white rounded-2xl border border-gray-150 p-6 shadow-xs">
+                <div className="mb-5 pb-3 border-b border-gray-100">
+                  <h4 className="text-[10px] font-black uppercase tracking-wider text-gray-755">BRANCH SETTINGS</h4>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {/* Operational Hours */}
+                  <div className="bg-gray-50/50 rounded-xl border border-gray-150 p-4 flex gap-3.5 items-start">
+                    <div className="p-2 bg-indigo-50 text-indigo-600 rounded-lg">
+                      <Clock size={16} />
+                    </div>
+                    <div className="text-xs font-semibold text-gray-600 flex-grow">
+                      <h5 className="font-bold text-gray-900 mb-1">Operational Hours</h5>
+                      <p className="leading-relaxed">
+                        Mon - Fri: 7:00 AM - 6:00 PM<br />
+                        Sat - Sun: Closed
+                      </p>
+                      <button className="text-[10px] font-extrabold text-[#4F46E5] hover:underline mt-2.5 block cursor-pointer bg-transparent border-none">Edit Hours</button>
+                    </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-y-4 gap-x-6 text-xs">
-                    <div>
-                      <span className="text-gray-400 font-medium block">Branch Manager</span>
-                      <strong className="text-gray-900 font-semibold block mt-1">{selectedBranch.leadName}</strong>
+                  {/* Branch Defaults */}
+                  <div className="bg-gray-50/50 rounded-xl border border-gray-150 p-4 flex gap-3.5 items-start">
+                    <div className="p-2 bg-indigo-50 text-indigo-600 rounded-lg">
+                      <Truck size={16} />
                     </div>
-                    <div>
-                      <span className="text-gray-400 font-medium block">Contact Phone</span>
-                      <strong className="text-gray-900 font-semibold block mt-1">{selectedBranch.phone}</strong>
+                    <div className="text-xs font-semibold text-gray-600 flex-grow">
+                      <h5 className="font-bold text-gray-900 mb-1">Branch Defaults</h5>
+                      <p className="leading-relaxed">
+                        Default Load Type: Car Carrier<br />
+                        Default Payment Terms: 30 Days
+                      </p>
+                      <button className="text-[10px] font-extrabold text-[#4F46E5] hover:underline mt-2.5 block cursor-pointer bg-transparent border-none">Edit Defaults</button>
                     </div>
-                    <div>
-                      <span className="text-gray-400 font-medium block">Operating Hours</span>
-                      <strong className="text-gray-900 font-semibold block mt-1">{selectedBranch.hours}</strong>
+                  </div>
+
+                  {/* Notification Preferences */}
+                  <div className="bg-gray-50/50 rounded-xl border border-gray-150 p-4 flex gap-3.5 items-start">
+                    <div className="p-2 bg-indigo-50 text-indigo-600 rounded-lg">
+                      <Bell size={16} />
                     </div>
-                    <div>
-                      <span className="text-gray-400 font-medium block">Facility Type</span>
-                      <strong className="text-gray-900 font-semibold block mt-1">{selectedBranch.type === 'PRIMARY DEPOT' ? 'Primary Depot' : 'Local Branch'}</strong>
+                    <div className="text-xs font-semibold text-gray-600 flex-grow">
+                      <h5 className="font-bold text-gray-900 mb-1">Notification Preferences</h5>
+                      <p className="leading-relaxed">
+                        Email Notifications: Enabled<br />
+                        SMS Notifications: Enabled
+                      </p>
+                      <button className="text-[10px] font-extrabold text-[#4F46E5] hover:underline mt-2.5 block cursor-pointer bg-transparent border-none">Edit Preferences</button>
                     </div>
-                    <div>
-                      <span className="text-gray-400 font-medium block">Location</span>
-                      <strong className="text-gray-900 font-semibold block mt-1">{selectedBranch.address}</strong>
+                  </div>
+
+                  {/* Compliance & Safety */}
+                  <div className="bg-gray-50/50 rounded-xl border border-gray-150 p-4 flex gap-3.5 items-start">
+                    <div className="p-2 bg-indigo-50 text-indigo-600 rounded-lg">
+                      <Shield size={16} />
                     </div>
-                    <div>
-                      <span className="text-gray-400 font-medium block">Branch ID</span>
-                      <strong className="text-gray-900 font-semibold block mt-1 font-mono">{selectedBranch.id}</strong>
+                    <div className="text-xs font-semibold text-gray-600 flex-grow">
+                      <h5 className="font-bold text-gray-900 mb-1">Compliance & Safety</h5>
+                      <p className="leading-relaxed">
+                        Safety Check Required: Yes<br />
+                        Pre-Start Checklist: Enabled
+                      </p>
+                      <button className="text-[10px] font-extrabold text-[#4F46E5] hover:underline mt-2.5 block cursor-pointer bg-transparent border-none">Edit Compliance</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Right column: metrics / activity */}
+            <div className="space-y-6">
+              
+              {/* BRANCH OVERVIEW */}
+              <div className="bg-white rounded-2xl border border-gray-150 p-5 shadow-xs">
+                <div className="mb-4">
+                  <h4 className="text-[10px] font-black uppercase tracking-wider text-gray-700">BRANCH OVERVIEW</h4>
+                </div>
+                <div className="grid grid-cols-2 gap-3 text-xs font-semibold">
+                  {[
+                    { label: 'Active Loads (30 Days)', val: '245', color: '#8B5CF6', bg: '#F5F3FF', icon: '🚛' },
+                    { label: 'Active Drivers', val: '18', color: '#10B981', bg: '#ECFDF5', icon: '👥' },
+                    { label: 'Trucks', val: '32', color: '#3B82F6', bg: '#EFF6FF', icon: '🚛' },
+                    { label: 'Trailers', val: '12', color: '#F59E0B', bg: '#FEF3C7', icon: '📦' },
+                    { label: 'Warehouses', val: '3', color: '#8B5CF6', bg: '#F5F3FF', icon: '🏠' },
+                    { label: 'Customers', val: '7', color: '#10B981', bg: '#ECFDF5', icon: '👥' }
+                  ].map((item, i) => (
+                    <div key={i} className="p-3 rounded-xl border border-gray-150 flex items-center gap-2.5 shadow-3xs" style={{ backgroundColor: item.bg }}>
+                      <span className="text-lg leading-none">{item.icon}</span>
+                      <div>
+                        <strong className="text-sm font-black text-gray-900 leading-none block">{item.val}</strong>
+                        <span className="text-[8px] text-gray-500 font-bold block mt-0.5 leading-snug">{item.label}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* PERFORMANCE */}
+              <div className="bg-white rounded-2xl border border-gray-150 p-5 shadow-xs">
+                <div className="mb-4">
+                  <h4 className="text-[10px] font-black uppercase tracking-wider text-gray-700">PERFORMANCE (This Month)</h4>
+                </div>
+                <div className="space-y-4 text-xs font-semibold text-gray-700">
+                  {[
+                    { label: 'On-Time Delivery', val: '94.2%', icon: <Clock size={12} /> },
+                    { label: 'Load Completion', val: '98.1%', icon: <Clock size={12} /> },
+                    { label: 'Vehicle Utilization', val: '78.6%', icon: <Clock size={12} /> },
+                    { label: 'Safety Score', val: '91 / 100', icon: <Shield size={12} /> }
+                  ].map((p, idx) => (
+                    <div key={idx} className="flex gap-3 items-center py-1">
+                      <div className="w-7 h-7 rounded-full border border-gray-200 flex items-center justify-center flex-shrink-0 bg-gray-50 text-gray-500">
+                        {p.icon}
+                      </div>
+                      <div className="flex-grow flex justify-between items-center text-xs font-semibold">
+                        <span className="font-bold text-gray-700">{p.label}</span>
+                        <span className="font-black text-gray-900">{p.val}</span>
+                      </div>
+                    </div>
+                  ))}
+                  <div className="pt-3 border-t border-gray-100 text-right mt-2">
+                    <a href="#" className="text-[10px] font-bold text-[#4F46E5] hover:underline">View Full Performance ➔</a>
+                  </div>
+                </div>
+              </div>
+
+              {/* RECENT ACTIVITY */}
+              <div className="bg-white rounded-2xl border border-gray-150 p-5 shadow-xs">
+                <div className="flex justify-between items-center mb-4">
+                  <h4 className="text-[10px] font-black uppercase tracking-wider text-gray-700">RECENT ACTIVITY</h4>
+                </div>
+                <div className="space-y-4">
+                  {[
+                    { desc: 'Load L-100256 completed', date: '15 May 2025 09:45 AM', color: 'bg-emerald-50 text-emerald-600 border border-emerald-100', icon: <CheckCircle2 size={12} /> },
+                    { desc: 'Service completed for T101', date: '15 May 2025 08:30 AM', color: 'bg-amber-50 text-amber-600 border border-amber-100', icon: <Wrench size={12} /> },
+                    { desc: 'Document uploaded', date: '14 May 2025 04:15 PM', color: 'bg-blue-50 text-blue-600 border border-blue-100', icon: <FileText size={12} /> }
+                  ].map((act, idx) => (
+                    <div key={idx} className="flex gap-3 text-xs font-semibold">
+                      <div className={`w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 ${act.color}`}>
+                        {act.icon}
+                      </div>
+                      <div>
+                        <span className="text-gray-800 font-bold block">{act.desc}</span>
+                        <span className="text-[10px] text-gray-400 block mt-0.5">{act.date}</span>
+                      </div>
+                    </div>
+                  ))}
+                  <div className="pt-3 border-t border-gray-100 text-right mt-2">
+                    <a href="#" className="text-[10px] font-bold text-[#4F46E5] hover:underline">View All Activity ➔</a>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        )}
+
+        {/* Tab 2: Staff & Permissions Content */}
+        {cockpitTab === 'Staff & Permissions' && (() => {
+          const filteredStaff = staffList.filter(s => {
+            const matchesSearch = s.name.toLowerCase().includes(staffSearch.toLowerCase()) ||
+                                  s.role.toLowerCase().includes(staffSearch.toLowerCase()) ||
+                                  s.dept.toLowerCase().includes(staffSearch.toLowerCase()) ||
+                                  s.email.toLowerCase().includes(staffSearch.toLowerCase());
+            const matchesRole = selectedStaffRole === 'All Roles' || s.role === selectedStaffRole;
+            const matchesDept = selectedStaffDept === 'All Departments' || s.dept === selectedStaffDept;
+            const matchesStatus = selectedStaffStatus === 'All Status' || s.status === selectedStaffStatus;
+            return matchesSearch && matchesRole && matchesDept && matchesStatus;
+          });
+
+          const staffTotalPages = Math.ceil(filteredStaff.length / 8);
+          const staffStartIndex = (staffCurrentPage - 1) * 8;
+          const paginatedStaff = filteredStaff.slice(staffStartIndex, staffStartIndex + 8);
+
+          return (
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start mb-6">
+              {/* Left Column - Staff Table (Takes 2/3) */}
+              <div className="lg:col-span-2 space-y-6">
+                <div className="bg-white rounded-2xl border border-gray-150 p-6 shadow-xs flex flex-col justify-between overflow-hidden">
+                  <div className="flex justify-between items-center mb-5 pb-3 border-b border-gray-100">
+                    <h4 className="text-[10px] font-black uppercase tracking-wider text-gray-755">BRANCH STAFF ({filteredStaff.length})</h4>
+                  </div>
+
+                  {/* Search & Filters Controls */}
+                  <div className="flex flex-wrap items-center justify-between gap-4 py-1 mb-4">
+                    <div className="flex flex-wrap items-center gap-3 flex-grow flex-shrink">
+                      <div className="relative flex-grow max-w-xs">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={14} />
+                        <input
+                          type="text"
+                          placeholder="Search staff..."
+                          value={staffSearch}
+                          onChange={(e) => {
+                            setStaffSearch(e.target.value);
+                            setStaffCurrentPage(1);
+                          }}
+                          className="pl-8 pr-4 py-2 border border-gray-200 bg-white rounded-lg text-xs w-full focus:outline-none focus:ring-1 focus:ring-[#4F46E5] placeholder-gray-400"
+                        />
+                      </div>
+                      <select 
+                        value={selectedStaffRole}
+                        onChange={(e) => {
+                          setSelectedStaffRole(e.target.value);
+                          setStaffCurrentPage(1);
+                        }}
+                        className="px-3 py-2 border border-gray-200 bg-white rounded-lg text-xs text-gray-600 focus:outline-none cursor-pointer"
+                      >
+                        <option value="All Roles">All Roles</option>
+                        <option value="Branch Manager">Branch Manager</option>
+                        <option value="Dispatch Supervisor">Dispatch Supervisor</option>
+                        <option value="Accounts Coordinator">Accounts Coordinator</option>
+                        <option value="Workshop Manager">Workshop Manager</option>
+                        <option value="Warehouse Supervisor">Warehouse Supervisor</option>
+                        <option value="Administrator">Administrator</option>
+                        <option value="Dispatcher">Dispatcher</option>
+                        <option value="Safety Officer">Safety Officer</option>
+                      </select>
+                      <select 
+                        value={selectedStaffDept}
+                        onChange={(e) => {
+                          setSelectedStaffDept(e.target.value);
+                          setStaffCurrentPage(1);
+                        }}
+                        className="px-3 py-2 border border-gray-200 bg-white rounded-lg text-xs text-gray-600 focus:outline-none cursor-pointer"
+                      >
+                        <option value="All Departments">All Departments</option>
+                        <option value="Operations">Operations</option>
+                        <option value="Dispatch">Dispatch</option>
+                        <option value="Accounts">Accounts</option>
+                        <option value="Maintenance">Maintenance</option>
+                        <option value="Warehouse">Warehouse</option>
+                        <option value="Administration">Administration</option>
+                        <option value="Compliance">Compliance</option>
+                      </select>
+                      <select 
+                        value={selectedStaffStatus}
+                        onChange={(e) => {
+                          setSelectedStaffStatus(e.target.value);
+                          setStaffCurrentPage(1);
+                        }}
+                        className="px-3 py-2 border border-gray-200 bg-white rounded-lg text-xs text-gray-600 focus:outline-none cursor-pointer"
+                      >
+                        <option value="All Status">All Status</option>
+                        <option value="Active">Active</option>
+                        <option value="On Leave">On Leave</option>
+                        <option value="Inactive">Inactive</option>
+                      </select>
+                      <button onClick={() => alert('Detailed filter controls')} className="px-3 py-2 border border-gray-200 bg-white hover:bg-gray-50 rounded-lg text-xs text-gray-650 font-bold transition-all cursor-pointer flex items-center gap-1.5 shadow-3xs">
+                        <Filter size={12} /> Filters
+                      </button>
+                    </div>
+                    
+                    <div className="flex gap-2">
+                      <button onClick={() => alert('Exporting staff list...')} className="px-3 py-2 border border-gray-200 bg-white hover:bg-gray-50 rounded-lg text-xs text-gray-650 font-bold transition-all cursor-pointer flex items-center gap-1.5 shadow-3xs">
+                        <Download size={12} /> Export
+                      </button>
+                      <button onClick={() => alert('Bulk actions')} className="p-2 border border-gray-200 bg-white hover:bg-gray-50 rounded-lg text-gray-500 cursor-pointer shadow-3xs">
+                        <Download size={12} />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Table */}
+                  <div className="overflow-x-auto border border-gray-150 rounded-xl">
+                    <table className="w-full text-left border-collapse text-xs">
+                      <thead>
+                        <tr className="bg-gray-50 border-b border-gray-150 font-bold text-gray-400 uppercase tracking-wider text-[10px]">
+                          <th className="py-3 px-4">Staff Member</th>
+                          <th className="py-3 px-4">Role</th>
+                          <th className="py-3 px-4">Department</th>
+                          <th className="py-3 px-4">Time & Pay</th>
+                          <th className="py-3 px-4">Permissions</th>
+                          <th className="py-3 px-4">Status</th>
+                          <th className="py-3 px-4">Last Login</th>
+                          <th className="py-3 px-4 text-center">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-100 font-semibold text-gray-700">
+                        {paginatedStaff.map((s, idx) => {
+                          const globalIdx = staffStartIndex + idx;
+                          
+                          const getRoleBadgeStyle = (r) => {
+                            switch (r) {
+                              case 'Branch Manager':
+                                return 'bg-purple-50 text-purple-600 border-purple-100';
+                              case 'Dispatch Supervisor':
+                                return 'bg-emerald-50 text-emerald-600 border-emerald-100';
+                              case 'Accounts Coordinator':
+                                return 'bg-amber-50 text-amber-600 border-amber-100';
+                              case 'Workshop Manager':
+                                return 'bg-cyan-50 text-cyan-600 border-cyan-100';
+                              case 'Warehouse Supervisor':
+                                return 'bg-violet-50 text-violet-600 border-violet-100';
+                              case 'Administrator':
+                                return 'bg-blue-50 text-blue-600 border-blue-100';
+                              case 'Dispatcher':
+                                return 'bg-sky-50 text-sky-600 border-sky-100';
+                              case 'Safety Officer':
+                                return 'bg-rose-50 text-rose-600 border-rose-100';
+                              default:
+                                return 'bg-gray-50 text-gray-600 border-gray-100';
+                            }
+                          };
+
+                          const getStatusBadgeStyle = (st) => {
+                            switch (st) {
+                              case 'Active':
+                                return 'bg-emerald-50 text-emerald-600 border-emerald-100';
+                              case 'On Leave':
+                                return 'bg-blue-50 text-blue-600 border-blue-100';
+                              default:
+                                return 'bg-gray-50 text-gray-500 border-gray-200';
+                            }
+                          };
+
+                          return (
+                            <tr key={idx} className="hover:bg-gray-50 transition-colors">
+                              <td className="py-3 px-4">
+                                <div className="flex items-center gap-3">
+                                  <div className="w-8 h-8 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center font-black text-xs border border-indigo-100">
+                                    {s.init}
+                                  </div>
+                                  <div>
+                                    <div className="flex items-center gap-2">
+                                      <span className="font-bold text-gray-900">{s.name}</span>
+                                      {s.primary && (
+                                        <span className="px-1.5 py-0.5 text-[8px] font-extrabold text-blue-600 bg-blue-50 border border-blue-100 rounded">Primary</span>
+                                      )}
+                                    </div>
+                                    <span className="text-[10px] text-gray-400 block font-normal mt-0.5">{s.email}</span>
+                                  </div>
+                                </div>
+                              </td>
+                              <td className="py-3 px-4">
+                                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${getRoleBadgeStyle(s.role)}`}>
+                                  {s.role}
+                                </span>
+                              </td>
+                              <td className="py-3 px-4">{s.dept}</td>
+                              <td className="py-3 px-4 text-gray-900 font-bold whitespace-pre-line leading-tight">
+                                {s.pay}
+                              </td>
+                              <td className="py-3 px-4">{s.permissions}</td>
+                              <td className="py-3 px-4">
+                                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${getStatusBadgeStyle(s.status)}`}>
+                                  {s.status}
+                                </span>
+                              </td>
+                              <td className="py-3 px-4 text-gray-550 whitespace-pre-line leading-tight font-medium">
+                                {s.login}
+                              </td>
+                              <td className="py-3 px-4 text-center relative">
+                                <div className="flex items-center justify-center gap-1">
+                                  <button
+                                    onClick={() => alert(`View details of ${s.name}`)}
+                                    className="p-1 hover:bg-gray-100 rounded text-gray-500 hover:text-[#4F46E5] transition-colors cursor-pointer"
+                                    title="View Details"
+                                  >
+                                    <Eye size={14} />
+                                  </button>
+                                  <button
+                                    onClick={() => alert(`Edit details of ${s.name}`)}
+                                    className="p-1 hover:bg-gray-100 rounded text-gray-450 hover:text-gray-700 transition-colors cursor-pointer"
+                                    title="Edit"
+                                  >
+                                    <Edit size={14} />
+                                  </button>
+                                  <div className="relative">
+                                    <button 
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setActiveStaffMenuIndex(activeStaffMenuIndex === globalIdx ? null : globalIdx);
+                                      }}
+                                      className="p-1 hover:bg-gray-100 rounded text-gray-400 hover:text-gray-755 transition-colors cursor-pointer"
+                                      title="Actions"
+                                    >
+                                      <MoreVertical size={14} />
+                                    </button>
+                                    {activeStaffMenuIndex === globalIdx && (
+                                      <div className="absolute right-0 mt-1 w-40 bg-white border border-gray-250 rounded-lg shadow-lg z-30 py-1 text-left">
+                                        <button
+                                          onClick={() => {
+                                            alert(`View pay settings of ${s.name}`);
+                                            setActiveStaffMenuIndex(null);
+                                          }}
+                                          className="w-full px-3 py-1.5 hover:bg-gray-50 text-xs font-bold text-gray-700 flex items-center gap-2 cursor-pointer border-none bg-transparent"
+                                        >
+                                          <SlidersHorizontal size={12} className="text-gray-450" />
+                                          Pay Settings
+                                        </button>
+                                        <button
+                                          onClick={() => {
+                                            alert(`Modify permissions of ${s.name}`);
+                                            setActiveStaffMenuIndex(null);
+                                          }}
+                                          className="w-full px-3 py-1.5 hover:bg-gray-50 text-xs font-bold text-gray-700 flex items-center gap-2 cursor-pointer border-none bg-transparent"
+                                        >
+                                          <Lock size={12} className="text-gray-450" />
+                                          Permissions
+                                        </button>
+                                        <button
+                                          onClick={() => {
+                                            setStaffList(staffList.map((item, i) => i === globalIdx ? { ...item, status: item.status === 'Active' ? 'Inactive' : 'Active' } : item));
+                                            setActiveStaffMenuIndex(null);
+                                          }}
+                                          className="w-full px-3 py-1.5 hover:bg-gray-50 text-xs font-bold text-gray-700 flex items-center gap-2 cursor-pointer border-none bg-transparent"
+                                        >
+                                          <Power size={12} className="text-gray-450" />
+                                          Toggle Status
+                                        </button>
+                                        <button
+                                          onClick={() => {
+                                            if (confirm(`Are you sure you want to remove ${s.name}?`)) {
+                                              setStaffList(staffList.filter((_, i) => i !== globalIdx));
+                                            }
+                                            setActiveStaffMenuIndex(null);
+                                          }}
+                                          className="w-full px-3 py-1.5 hover:bg-red-50 text-xs font-bold text-red-650 flex items-center gap-2 cursor-pointer border-none bg-transparent border-t border-gray-100"
+                                        >
+                                          <Trash2 size={12} className="text-red-400" />
+                                          Remove Staff
+                                        </button>
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* Pagination Controls */}
+                  <div className="flex flex-wrap items-center justify-between gap-4 border-t border-gray-100 pt-4 mt-6 text-xs font-semibold text-gray-500">
+                    <span>Showing {Math.min(staffStartIndex + 1, filteredStaff.length)} to {Math.min(staffStartIndex + 8, filteredStaff.length)} of {filteredStaff.length} staff</span>
+                    <div className="flex items-center gap-3">
+                      <button
+                        onClick={() => setStaffCurrentPage(prev => Math.max(prev - 1, 1))}
+                        disabled={staffCurrentPage === 1}
+                        className="p-1.5 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-40 disabled:hover:bg-white cursor-pointer"
+                      >
+                        <ChevronLeft size={14} />
+                      </button>
+                      {Array.from({ length: staffTotalPages }).map((_, i) => (
+                        <button
+                          key={i}
+                          onClick={() => setStaffCurrentPage(i + 1)}
+                          className={`w-7 h-7 flex items-center justify-center border rounded-lg font-bold text-xs transition-colors cursor-pointer ${
+                            staffCurrentPage === i + 1 ? 'border-[#4F46E5] bg-[#4F46E5] text-white' : 'border-gray-200 hover:bg-gray-50 text-gray-600'
+                          }`}
+                        >
+                          {i + 1}
+                        </button>
+                      ))}
+                      <button
+                        onClick={() => setStaffCurrentPage(prev => Math.min(prev + 1, staffTotalPages))}
+                        disabled={staffCurrentPage === staffTotalPages}
+                        className="p-1.5 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-40 disabled:hover:bg-white cursor-pointer"
+                      >
+                        <ChevronRight size={14} />
+                      </button>
+                    </div>
+                    <select className="px-2 py-1 border border-gray-200 rounded-lg bg-white text-xs text-gray-600 focus:outline-none cursor-pointer">
+                      <option>10 / page</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              {/* Right Column - Sidebar (Takes 1/3) */}
+              <div className="space-y-6">
+
+
+                {/* ROLE DISTRIBUTION */}
+                <div className="bg-white rounded-2xl border border-gray-150 p-5 shadow-xs">
+                  <div className="flex justify-between items-center mb-4">
+                    <h4 className="text-[10px] font-black uppercase tracking-wider text-gray-700">ROLE DISTRIBUTION</h4>
+                    <a href="#" onClick={(e) => {e.preventDefault(); alert('View Role Report');}} className="text-[10px] font-bold text-[#4F46E5] hover:underline">View Role Report ➔</a>
+                  </div>
+                  
+                  <div className="flex flex-col xl:flex-row items-center gap-6 justify-center">
+                    {/* CSS Donut Chart */}
+                    <div className="relative w-28 h-28 shrink-0 rounded-full flex items-center justify-center border border-gray-105" style={{
+                      background: 'conic-gradient(#A78BFA 0% 5.5%, #34D399 5.5% 33.3%, #60A5FA 33.3% 44.4%, #FBBF24 44.4% 55.5%, #F472B6 55.5% 66.6%, #FB7185 66.6% 77.7%, #9CA3AF 77.7% 100%)'
+                    }}>
+                      <div className="w-[72px] h-[72px] rounded-full bg-white flex flex-col items-center justify-center shadow-xs">
+                        <span className="text-lg font-black text-gray-900 leading-none">18</span>
+                        <span className="text-[8px] text-gray-400 font-bold uppercase mt-0.5 tracking-wider">Total Staff</span>
+                      </div>
+                    </div>
+                    
+                    {/* Legend list */}
+                    <div className="space-y-1.5 text-xs text-gray-650 font-semibold flex-grow w-full">
+                      {[
+                        { label: 'Branch Manager', count: 1, dotColor: '#A78BFA' },
+                        { label: 'Dispatch', count: 5, dotColor: '#34D399' },
+                        { label: 'Warehouse', count: 2, dotColor: '#60A5FA' },
+                        { label: 'Maintenance', count: 2, dotColor: '#FBBF24' },
+                        { label: 'Accounts', count: 2, dotColor: '#F472B6' },
+                        { label: 'Administration', count: 2, dotColor: '#FB7185' },
+                        { label: 'Other', count: 4, dotColor: '#9CA3AF' }
+                      ].map((item, i) => (
+                        <div key={i} className="flex items-center justify-between">
+                          <span className="flex items-center gap-1.5">
+                            <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: item.dotColor }} />
+                            <span>{item.label}</span>
+                          </span>
+                          <span className="font-bold text-gray-800">{item.count}</span>
+                        </div>
+                      ))}
                     </div>
                   </div>
                 </div>
 
-                {/* Recent Loads Table */}
-                <div className="bg-white rounded-2xl border border-gray-150 p-6 shadow-xs">
-                  <div className="flex justify-between items-center mb-5">
-                    <h4 className="text-xs font-black uppercase tracking-wider text-gray-800">Recent Loads</h4>
-                    <button className="text-[10px] text-gray-400 hover:text-yellow-500 font-black tracking-wider uppercase cursor-pointer">
-                      View All &gt;
-                    </button>
+                {/* TIME & ATTENDANCE (Today) */}
+                <div className="bg-white rounded-2xl border border-gray-150 p-5 shadow-xs">
+                  <div className="flex justify-between items-center mb-4">
+                    <h4 className="text-[10px] font-black uppercase tracking-wider text-gray-700">TIME & ATTENDANCE (Today)</h4>
+                    <a href="#" onClick={(e) => {e.preventDefault(); alert('View Timesheets');}} className="text-[10px] font-bold text-[#4F46E5] hover:underline">View Timesheets ➔</a>
+                  </div>
+                  <div className="grid grid-cols-4 gap-2 font-semibold">
+                    {[
+                      { label: 'Clocked In', val: '14', color: '#10B981', bg: '#ECFDF5', icon: <Clock size={14} /> },
+                      { label: 'On Break', val: '2', color: '#F59E0B', bg: '#FFFBEB', icon: <Clock size={14} /> },
+                      { label: 'Absent', val: '0', color: '#EF4444', bg: '#FEF2F2', icon: <X size={14} className="stroke-[3]" /> },
+                      { label: 'Not Started', val: '2', color: '#9CA3AF', bg: '#F3F4F6', icon: <Clock size={14} /> }
+                    ].map((item, i) => (
+                      <div key={i} className="bg-white p-2.5 rounded-xl border border-gray-150 flex flex-col justify-between items-start shadow-3xs min-h-[70px]">
+                        <div style={{ color: item.color, backgroundColor: item.bg }} className="p-1.5 rounded-lg flex-shrink-0 mb-2">
+                          {item.icon}
+                        </div>
+                        <div>
+                          <strong className="text-base font-black text-gray-900 leading-none">{item.val}</strong>
+                          <span className="text-[9px] text-gray-400 font-bold block mt-1 leading-snug">{item.label}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* QUICK ACTIONS */}
+                <div className="bg-white rounded-2xl border border-gray-150 p-5 shadow-xs">
+                  <h4 className="text-[10px] font-black uppercase tracking-wider text-gray-700 mb-3">QUICK ACTIONS</h4>
+                  <div className="space-y-2.5 text-xs font-semibold text-gray-700">
+                    {[
+                      { label: 'Invite New Staff', icon: <Plus size={14} className="text-gray-400 stroke-[3]" />, onClick: () => alert('Invite New Staff') },
+                      { label: 'Manage Roles', icon: <Users size={14} className="text-gray-400" />, onClick: () => alert('Manage Roles') },
+                      { label: 'Permission Matrix', icon: <Shield size={14} className="text-gray-400" />, onClick: () => alert('Permission Matrix') },
+                      { label: 'Time & Attendance', icon: <Clock size={14} className="text-gray-400" />, onClick: () => alert('Time & Attendance') },
+                      { label: 'Staff Pay Settings', icon: <SlidersHorizontal size={14} className="text-gray-400" />, onClick: () => alert('Staff Pay Settings') },
+                      { label: 'Bulk Update Permissions', icon: <Lock size={14} className="text-gray-400" />, onClick: () => alert('Bulk Update Permissions') },
+                      { label: 'Export Staff List', icon: <FileText size={14} className="text-gray-400" />, onClick: () => alert('Export Staff List') }
+                    ].map((act, i) => (
+                      <button key={i} onClick={act.onClick} className="w-full text-left py-2 px-3 hover:bg-gray-50 rounded-lg flex items-center gap-2 cursor-pointer transition-colors border-none bg-transparent text-gray-700 font-semibold">
+                        {act.icon}
+                        <span>{act.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+
+        {/* Tab: Time Attendance & Wages (7.4) */}
+        {cockpitTab === 'Time Attendance & Wages' && (() => {
+          const timesheetData = timesheetRows;
+          return (
+            <div className="space-y-6">
+              {/* Top Row: Branch summary & Time clock widget */}
+              <div className="grid grid-cols-1 xl:grid-cols-4 gap-6">
+                <div className="xl:col-span-3">
+                  {/* Branch overview box */}
+                  <div className="bg-white rounded-2xl border border-gray-150 p-6 shadow-xs grid grid-cols-1 lg:grid-cols-5 gap-6 items-start">
+                    {/* Depot Photo */}
+                    <div className="lg:col-span-1 flex flex-col gap-3">
+                      <div className="w-full h-32 rounded-xl overflow-hidden bg-gray-100 border border-gray-200">
+                        <img src={sydneyDepot} alt="Sydney Head Office" className="w-full h-full object-cover" />
+                      </div>
+                      <button className="py-2 px-3 border border-gray-200 hover:bg-gray-50 rounded-lg text-[10px] font-bold text-gray-600 transition-colors shadow-2xs cursor-pointer text-center w-full border-none bg-transparent">
+                        Change Branch
+                      </button>
+                    </div>
+
+                    {/* Branch Details Summary Grid */}
+                    <div className="lg:col-span-4 grid grid-cols-1 sm:grid-cols-4 gap-6 text-xs font-semibold text-gray-755 text-left">
+                      {/* Col 1: Name and code */}
+                      <div className="space-y-2">
+                        <div>
+                          <div className="flex items-center gap-2 mb-3">
+                            <h3 className="text-base font-black text-gray-900 leading-tight">{selectedBranch.name || 'Sydney Head Office'}</h3>
+                            <span className="px-2 py-0.5 text-[9px] font-black bg-emerald-50 text-emerald-600 border border-emerald-250 rounded">Active</span>
+                          </div>
+                        </div>
+                        <div>
+                          <span className="text-[10px] text-gray-400 font-bold block">Branch Code</span>
+                          <span className="text-gray-900 font-bold font-mono">{selectedBranch.code || 'SYD-HO'}</span>
+                        </div>
+                        <div>
+                          <span className="text-[10px] text-gray-400 font-bold block">Company</span>
+                          <span className="text-gray-900 font-bold">{selectedBranch.company || 'Hero Logistics Pty Ltd'}</span>
+                        </div>
+                        <div>
+                          <span className="text-[10px] text-gray-400 font-bold block">Branch Type</span>
+                          <span className="text-gray-900 font-bold">{selectedBranch.code === 'SYD-HO' ? 'Head Office' : 'Local Branch'}</span>
+                        </div>
+                      </div>
+
+                      {/* Col 2: Manager & Contact */}
+                      <div className="space-y-2 pt-1">
+                        <div>
+                          <span className="text-[10px] text-gray-400 font-bold block">Branch Manager</span>
+                          <span className="text-gray-900 font-bold">{selectedBranch.manager || 'Sarah Mitchell'}</span>
+                        </div>
+                        <div>
+                          <span className="text-[10px] text-gray-400 font-bold block">Phone</span>
+                          <span className="text-gray-900 font-bold">+61 2 9123 4567</span>
+                        </div>
+                        <div>
+                          <span className="text-[10px] text-gray-400 font-bold block">Email</span>
+                          <span className="text-gray-900 font-bold block break-all">{selectedBranch.email || 'sarah.mitchell@herologistics.com.au'}</span>
+                        </div>
+                      </div>
+
+                      {/* Col 3: Address & Timezone */}
+                      <div className="space-y-2 pt-1">
+                        <div>
+                          <span className="text-[10px] text-gray-400 font-bold block">Address</span>
+                          <span className="text-gray-900 font-bold block leading-relaxed">
+                            25 Logistics Drive<br />
+                            Eastern Creek, NSW 2766<br />
+                            {selectedBranch.country || 'Australia'}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-[10px] text-gray-400 font-bold block">Time Zone</span>
+                          <span className="text-gray-900 font-bold">
+                            {selectedBranch.country === 'New Zealand' ? 'Pacific/Auckland (NZST)' : 'Australia/Sydney (AEST)'}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Col 4: Status Details */}
+                      <div className="space-y-2 pt-1">
+                        <div>
+                          <span className="text-[10px] text-gray-400 font-bold block">Status</span>
+                          <span className="flex items-center gap-1.5 font-bold text-emerald-600">
+                            <span className="w-2 h-2 rounded-full bg-emerald-500"></span> Active
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-[10px] text-gray-400 font-bold block">Established</span>
+                          <span className="text-gray-900 font-bold">01 Jan 2020</span>
+                        </div>
+                        <div>
+                          <span className="text-[10px] text-gray-400 font-bold block">Currency</span>
+                          <span className="text-gray-900 font-bold">
+                            {selectedBranch.country === 'New Zealand' ? 'NZD - New Zealand Dollar' : 'AUD - Australian Dollar'}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-[10px] text-gray-400 font-bold block">Payment Terms</span>
+                          <span className="text-gray-900 font-bold">30 Days</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div className="xl:col-span-1">
+                  {/* TIME CLOCK widget */}
+                  <div className="bg-white rounded-2xl border border-gray-150 p-6 shadow-xs text-left flex flex-col justify-between h-full min-h-[176px]">
+                    <div className="flex justify-between items-center mb-2 pb-2 border-b border-gray-100">
+                      <h4 className="text-[10px] font-black uppercase tracking-wider text-gray-755">TIME CLOCK</h4>
+                    </div>
+                    <div className="text-center my-1">
+                      <div className="text-xl font-black text-gray-900">10:15:30 AM</div>
+                      <div className="text-[9px] text-gray-400 font-bold mt-0.5">Thursday, 15 May 2025</div>
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5 my-2">
+                      <button onClick={() => setClockState('working')} disabled={clockState === 'working'} className={`py-2 px-1 rounded-lg text-[10px] font-black cursor-pointer transition-all shadow-sm flex flex-col items-center justify-center gap-1 border-none ${clockState === 'working' ? 'bg-emerald-700 text-white ring-2 ring-emerald-300' : 'bg-emerald-500 hover:bg-emerald-600 text-white'}`}>
+                        <span>▶</span><span>Start Work</span>
+                      </button>
+                      <button onClick={() => setClockState('break')} disabled={clockState !== 'working'} className={`py-2 px-1 rounded-lg text-[10px] font-black transition-all shadow-sm flex flex-col items-center justify-center gap-1 border-none ${clockState !== 'working' ? 'bg-amber-200 text-amber-400 cursor-not-allowed' : clockState === 'break' ? 'bg-amber-700 text-white ring-2 ring-amber-300 cursor-pointer' : 'bg-amber-500 hover:bg-amber-600 text-white cursor-pointer'}`}>
+                        <span>⏸</span><span>Start Break</span>
+                      </button>
+                      <button onClick={() => { setClockState('idle'); }} disabled={clockState === 'idle'} className={`py-2 px-1 rounded-lg text-[10px] font-black transition-all shadow-sm flex flex-col items-center justify-center gap-1 border-none ${clockState === 'idle' ? 'bg-red-200 text-red-300 cursor-not-allowed' : 'bg-red-500 hover:bg-red-600 text-white cursor-pointer'}`}>
+                        <span>⏹</span><span>Finish Work</span>
+                      </button>
+                    </div>
+                    <p className="text-center text-[9px] text-gray-400 font-bold">Use QR Code or NFC to clock in/out.</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Layout splits side-by-side */}
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+                
+                {/* Left Columns (Takes 2/3 width) */}
+                <div className="lg:col-span-2 space-y-6">
+                  
+                  {/* Attendance stats */}
+                  <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 font-semibold">
+                    {[
+                      { label: 'Total Staff', val: '18', color: '#4F46E5', bg: '#EEF2FF', icon: '👥' },
+                      { label: 'Clocked In', val: '14', color: '#10B981', bg: '#ECFDF5', icon: '⏱️' },
+                      { label: 'On Break', val: '2', color: '#F59E0B', bg: '#FFFBEB', icon: '☕' },
+                      { label: 'Absent', val: '0', color: '#EF4444', bg: '#FEF2F2', icon: '❌' },
+                      { label: 'Total Hours (Today)', val: '128.50', color: '#6366F1', bg: '#EEF2FF', icon: '📅' },
+                      { label: 'Est. Wages (Today)', val: '$3,642.75', color: '#059669', bg: '#ECFDF5', icon: '💰' }
+                    ].map((s, i) => (
+                      <div key={i} className="bg-white p-2.5 rounded-xl border border-gray-150 shadow-xs flex items-center gap-2 min-w-0 overflow-hidden">
+                        <span className="text-base flex-shrink-0">{s.icon}</span>
+                        <div className="min-w-0 flex-1 overflow-hidden">
+                          <strong className="text-sm font-black text-gray-900 leading-none block truncate">{s.val}</strong>
+                          <span className="text-[9px] text-gray-400 font-bold block mt-1 leading-snug truncate" title={s.label}>{s.label}</span>
+                        </div>
+                      </div>
+                    ))}
                   </div>
 
-                  <div className="overflow-x-auto min-w-0">
-                    <table className="w-full text-left border-collapse text-xs">
+                  {/* Timesheet List widget */}
+                  <div className="bg-white rounded-2xl border border-gray-150 shadow-xs overflow-hidden">
+                    
+                    {/* Inner tab selectors */}
+                    <div className="flex gap-1 border-b border-gray-150 px-4 pt-4 overflow-x-auto bg-gray-50/50">
+                      {['Timesheet', 'Time Clock', 'Breaks', 'Attendance', 'Wages', 'Leave & Holidays', 'Approvals', 'Settings'].map(t => (
+                        <button key={t} onClick={() => setWagesSubTab(t)} className={`pb-3 px-3 text-xs font-bold whitespace-nowrap border-b-2 transition-colors cursor-pointer ${t === wagesSubTab ? 'border-[#4F46E5] text-[#4F46E5]' : 'border-transparent text-gray-400 hover:text-gray-700'}`}>{t}</button>
+                      ))}
+                    </div>
+
+                    {/* Table Filters */}
+                    <div className="flex flex-wrap gap-3 p-4 border-b border-gray-100 items-center justify-between">
+                      <div className="flex flex-wrap gap-2 items-center">
+                        <div className="flex items-center gap-2 border border-gray-200 bg-white hover:bg-gray-50 rounded-lg px-3 py-1.5 text-xs font-bold text-gray-700 cursor-pointer shadow-3xs">
+                          <ChevronLeft size={12} className="text-gray-400" />
+                          <span>15 May 2025</span>
+                          <span className="text-gray-400">📅</span>
+                          <ChevronRight size={12} className="text-gray-400" />
+                        </div>
+                        <select className="px-3 py-1.5 border border-gray-200 bg-white rounded-lg text-xs text-gray-600 focus:outline-none cursor-pointer"><option>All Departments</option></select>
+                        <select className="px-3 py-1.5 border border-gray-200 bg-white rounded-lg text-xs text-gray-600 focus:outline-none cursor-pointer"><option>All Pay Types</option></select>
+                        <select className="px-3 py-1.5 border border-gray-200 bg-white rounded-lg text-xs text-gray-600 focus:outline-none cursor-pointer"><option>All Status</option></select>
+                        <button className="px-3 py-1.5 border border-gray-200 bg-white hover:bg-gray-50 rounded-lg text-xs font-bold text-gray-600 flex items-center gap-1.5 cursor-pointer shadow-3xs"><Filter size={12} /> Filters</button>
+                      </div>
+                      <div className="flex gap-2">
+                        <button className="px-3 py-1.5 border border-gray-200 bg-white hover:bg-gray-50 rounded-lg text-xs font-bold text-gray-600 flex items-center gap-1.5 cursor-pointer shadow-3xs">Bulk Actions <ChevronDown size={12} /></button>
+                        <button className="p-1.5 border border-gray-200 rounded-lg text-gray-500 cursor-pointer hover:bg-gray-50 shadow-3xs"><RefreshCw size={12} /></button>
+                      </div>
+                    </div>
+
+                    {/* Table markup */}
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left border-collapse text-xs">
+                        <thead>
+                          <tr className="bg-gray-50 border-b border-gray-150 font-bold text-gray-400 uppercase tracking-wider text-[10px]">
+                            <th className="py-3 px-4">Staff Member</th>
+                            <th className="py-3 px-4">Department</th>
+                            <th className="py-3 px-4">Pay Type</th>
+                            <th className="py-3 px-4">Check In</th>
+                            <th className="py-3 px-4">Breaks</th>
+                            <th className="py-3 px-4">Check Out</th>
+                            <th className="py-3 px-4">Total Hours</th>
+                            <th className="py-3 px-4">Est. Wages</th>
+                            <th className="py-3 px-4">Status</th>
+                            <th className="py-3 px-4 text-center">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-100 font-semibold text-gray-700">
+                          {timesheetData.map((row, idx) => (
+                            <tr key={idx} className="hover:bg-gray-50 transition-colors">
+                              <td className="py-3 px-4">
+                                <div className="flex items-center gap-3">
+                                  <div className="w-8 h-8 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center font-black text-xs border border-indigo-100 flex-shrink-0">{row.init}</div>
+                                  <div>
+                                    <div className="font-bold text-gray-900">{row.name}</div>
+                                    <div className="text-[10px] text-gray-400 font-normal mt-0.5">{row.payRate}</div>
+                                  </div>
+                                </div>
+                              </td>
+                              <td className="py-3 px-4 text-gray-700">{row.dept}</td>
+                              <td className="py-3 px-4">
+                                <span className={row.payType === 'Salary' ? 'text-purple-600 font-bold' : 'text-gray-700'}>{row.payType}</span>
+                              </td>
+                              <td className="py-3 px-4 text-[10px] text-gray-600 whitespace-pre-line leading-normal">{row.checkIn}</td>
+                              <td className="py-3 px-4 text-[10px] text-gray-600 leading-normal">{row.breaks}</td>
+                              <td className="py-3 px-4 text-[10px] text-gray-600 whitespace-pre-line leading-normal">{row.checkOut}</td>
+                              <td className="py-3 px-4 font-bold text-gray-900">{row.hours}</td>
+                              <td className="py-3 px-4 font-bold text-gray-950">{row.estWages}</td>
+                              <td className="py-3 px-4">
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border bg-emerald-50 text-emerald-600 border-emerald-100">{row.status}</span>
+                              </td>
+                              <td className="py-3 px-4 text-center">
+                                <div className="flex items-center justify-center gap-1">
+                                  <button onClick={() => setWagesModal({ type: 'view-timesheet', data: row })} className="p-1 hover:bg-indigo-50 rounded text-gray-455 hover:text-indigo-600 cursor-pointer transition-colors"><Eye size={13} /></button>
+                                  <button onClick={() => setWagesModal({ type: 'edit-timesheet', data: row })} className="p-1 hover:bg-blue-50 rounded text-gray-455 hover:text-blue-600 cursor-pointer transition-colors"><Edit size={13} /></button>
+                                  <button onClick={() => setWagesModal({ type: 'more-timesheet', data: row })} className="p-1 hover:bg-gray-100 rounded text-gray-455 hover:text-gray-700 cursor-pointer transition-colors"><MoreVertical size={13} /></button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    {/* Pagination */}
+                    <div className="flex items-center justify-between px-4 py-3 border-t border-gray-100 text-xs font-semibold text-gray-500 bg-gray-50/30">
+                      <span>Showing 1 to 8 of 18 staff</span>
+                      <div className="flex items-center gap-2">
+                        <button className="p-1.5 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer"><ChevronLeft size={12} /></button>
+                        {[1,2,3].map(n => (
+                          <button key={n} className={`w-7 h-7 flex items-center justify-center border rounded-lg font-bold text-xs cursor-pointer ${n === 1 ? 'border-[#4F46E5] bg-[#4F46E5] text-white' : 'border-gray-200 hover:bg-gray-50 text-gray-600'}`}>{n}</button>
+                        ))}
+                        <button className="p-1.5 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer"><ChevronRight size={12} /></button>
+                      </div>
+                      <select className="px-2 py-1 border border-gray-200 rounded-lg bg-white text-xs focus:outline-none cursor-pointer"><option>10 / page</option></select>
+                    </div>
+                  </div>
+
+                  {/* Leave requests table */}
+                  <div className="bg-white rounded-2xl border border-gray-150 p-6 shadow-xs">
+                    <div className="flex items-center justify-between mb-4 border-b border-gray-100 pb-3">
+                      <h4 className="text-[10px] font-black uppercase tracking-wider text-gray-700">LEAVE & HOLIDAY APPLICATIONS</h4>
+                      <button onClick={() => setWagesModal({ type: 'new-leave', data: null })} className="px-3 py-1.5 border border-[#4F46E5] text-[#4F46E5] hover:bg-[#4F46E5]/5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all shadow-3xs"><Plus size={12} /> New Leave Request</button>
+                    </div>
+
+                    <div className="flex gap-4 border-b border-gray-100 mb-4 text-xs font-bold bg-gray-550/5 p-1 rounded-lg w-max">
+                      {['All Requests', 'Pending (3)', 'Approved (5)', 'Rejected (1)'].map((t) => (
+                        <button key={t} onClick={() => setLeaveFilter(t)} className={`pb-1.5 pt-1.5 px-3 rounded-md transition-all text-xs font-bold cursor-pointer ${leaveFilter === t ? 'bg-[#4F46E5] text-white' : 'text-gray-400 hover:text-gray-700'}`}>{t}</button>
+                      ))}
+                    </div>
+
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-xs text-left border-collapse">
+                        <thead>
+                          <tr className="border-b border-gray-150 text-[10px] font-bold text-gray-400 uppercase tracking-wider bg-gray-50/50">
+                            <th className="py-2.5 px-3">Staff Member</th>
+                            <th className="py-2.5 px-3">Leave Type</th>
+                            <th className="py-2.5 px-3">Start Date</th>
+                            <th className="py-2.5 px-3">End Date</th>
+                            <th className="py-2.5 px-3">Total Days</th>
+                            <th className="py-2.5 px-3">Reason</th>
+                            <th className="py-2.5 px-3">Status</th>
+                            <th className="py-2.5 px-3">Applied On</th>
+                            <th className="py-2.5 px-3 text-center">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-100 font-semibold text-gray-700">
+                          {leaveRows.filter(r => leaveFilter === 'All Requests' || r.status === leaveFilter.split(' ')[0]).map((row, idx) => (
+                            <tr key={idx} className="hover:bg-gray-50 transition-colors">
+                              <td className="py-3 px-3 font-bold text-gray-900">{row.name}</td>
+                              <td className="py-3 px-3 text-gray-700">{row.type}</td>
+                              <td className="py-3 px-3 text-gray-700">{row.start}</td>
+                              <td className="py-3 px-3 text-gray-700">{row.end}</td>
+                              <td className="py-3 px-3 font-bold text-gray-950">{row.days}</td>
+                              <td className="py-3 px-3 text-gray-600">{row.reason}</td>
+                              <td className="py-3 px-3">
+                                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                                  row.status === 'Approved' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' :
+                                  row.status === 'Pending' ? 'bg-amber-50 text-amber-600 border-amber-100' :
+                                  'bg-red-50 text-red-600 border-red-100'
+                                }`}>{row.status}</span>
+                              </td>
+                              <td className="py-3 px-3 text-gray-600">{row.applied}</td>
+                              <td className="py-3 px-3 text-center">
+                                <div className="flex items-center justify-center gap-1">
+                                  <button onClick={() => setWagesModal({ type: 'view-leave', data: row })} className="p-1 hover:bg-indigo-50 rounded text-gray-400 hover:text-indigo-600 cursor-pointer transition-colors"><Eye size={12} /></button>
+                                  <button onClick={() => setWagesModal({ type: row.status === 'Pending' ? 'approve-leave' : 'edit-leave', data: row })} className="p-1 hover:bg-blue-50 rounded text-gray-400 hover:text-blue-600 cursor-pointer transition-colors"><Edit size={12} /></button>
+                                  <button onClick={() => setWagesModal({ type: 'more-leave', data: row })} className="p-1 hover:bg-gray-100 rounded text-gray-400 hover:text-gray-700 cursor-pointer transition-colors"><MoreVertical size={12} /></button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <div className="flex items-center justify-between px-3 py-3 border-t border-gray-100 text-xs font-semibold text-gray-500 mt-4 bg-gray-50/30">
+                      <span>Showing 1 to 4 of 9 requests</span>
+                      <div className="flex items-center gap-2">
+                        <button className="p-1.5 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer"><ChevronLeft size={12} /></button>
+                        {[1,2,3].map(n => (
+                          <button key={n} className={`w-7 h-7 flex items-center justify-center border rounded-lg font-bold text-xs cursor-pointer ${n === 1 ? 'border-[#4F46E5] bg-[#4F46E5] text-white' : 'border-gray-200 hover:bg-gray-50 text-gray-600'}`}>{n}</button>
+                        ))}
+                        <button className="p-1.5 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer"><ChevronRight size={12} /></button>
+                      </div>
+                      <select className="px-2 py-1 border border-gray-200 rounded-lg bg-white text-xs focus:outline-none cursor-pointer"><option>10 / page</option></select>
+                    </div>
+                  </div>
+
+                </div>
+
+                {/* Right Column - Sidebar (Takes 1/3 width) */}
+                <div className="space-y-6">
+                  
+                  {/* WAGES SUMMARY */}
+                  <div className="bg-white rounded-2xl border border-gray-150 p-5 shadow-xs">
+                    <h4 className="text-[10px] font-black uppercase tracking-wider text-gray-700 mb-4">WAGES SUMMARY (15 May 2025)</h4>
+                    <div className="space-y-3.5 text-xs font-semibold text-gray-755">
+                      {[
+                        { label: 'Total Staff', val: '18' },
+                        { label: 'Clocked In', val: '14' },
+                        { label: 'Total Hours', val: '128.50' },
+                        { label: 'Estimated Wages', val: '$3,642.75', highlight: true }
+                      ].map((item, i) => (
+                        <div key={i} className="flex justify-between items-center">
+                          <span className="text-gray-550">{item.label}</span>
+                          <span className={item.highlight ? 'font-black text-emerald-600 text-sm' : 'font-bold text-gray-900'}>{item.val}</span>
+                        </div>
+                      ))}
+                      <div className="pt-2 border-t border-gray-100">
+                        <a href="#" onClick={e => {e.preventDefault(); alert('View Wages Report');}} className="text-[10px] font-bold text-[#4F46E5] hover:underline">View Wages Report ➔</a>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* LEAVE REQUESTS QUICK PANELS */}
+                  <div className="bg-white rounded-2xl border border-gray-150 p-5 shadow-xs">
+                    <div className="flex justify-between items-center mb-4">
+                      <h4 className="text-[10px] font-black uppercase tracking-wider text-gray-700">LEAVE REQUESTS</h4>
+                      <a href="#" onClick={e => e.preventDefault()} className="text-[10px] font-bold text-[#4F46E5] hover:underline">View All ➔</a>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2.5">
+                      {[
+                        { label: 'Pending', val: 3, color: '#D97706', bg: '#FFFBEB', border: 'border-amber-100' },
+                        { label: 'Approved', val: 5, color: '#059669', bg: '#ECFDF5', border: 'border-emerald-100' },
+                        { label: 'Rejected', val: 1, color: '#DC2626', bg: '#FEF2F2', border: 'border-red-100' }
+                      ].map((item, i) => (
+                        <div key={i} className={`p-3 rounded-xl border ${item.border} flex flex-col items-center justify-center text-center cursor-pointer shadow-3xs`} style={{ backgroundColor: item.bg }}>
+                          <span className="text-xl font-black" style={{ color: item.color }}>{item.val}</span>
+                          <span className="text-[9px] font-bold mt-0.5" style={{ color: item.color }}>{item.label}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* UPCOMING PUBLIC HOLIDAYS */}
+                  <div className="bg-white rounded-2xl border border-gray-150 p-5 shadow-xs">
+                    <div className="flex justify-between items-center mb-4">
+                      <h4 className="text-[10px] font-black uppercase tracking-wider text-gray-700">UPCOMING PUBLIC HOLIDAYS</h4>
+                      <a href="#" onClick={e => e.preventDefault()} className="text-[10px] font-bold text-[#4F46E5] hover:underline">View Calendar ➔</a>
+                    </div>
+                    <div className="space-y-3.5 text-xs font-semibold">
+                      {[
+                        { date: 'Monday, 9 June 2025', name: "King's Birthday" },
+                        { date: 'Monday, 6 October 2025', name: 'Labour Day' }
+                      ].map((h, i) => (
+                        <div key={i} className="flex items-start gap-3">
+                          <div className="w-6.5 h-6.5 rounded-full bg-blue-50 text-blue-650 flex items-center justify-center flex-shrink-0 text-[10px] font-black border border-blue-100 font-bold">📅</div>
+                          <div>
+                            <div className="font-bold text-gray-900 text-[11px] leading-tight">{h.name}</div>
+                            <div className="text-[10px] text-gray-400 mt-0.5 font-medium">{h.date}</div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* QUICK ACTIONS */}
+                  <div className="bg-white rounded-2xl border border-gray-150 p-5 shadow-xs">
+                    <h4 className="text-[10px] font-black uppercase tracking-wider text-gray-700 mb-3">QUICK ACTIONS</h4>
+                    <div className="space-y-2 text-xs font-semibold text-gray-700">
+                      {[
+                        { label: 'Approve Timesheets', icon: <CheckCircle size={14} className="text-gray-400" /> },
+                        { label: 'Process Payroll', icon: <DollarSign size={14} className="text-gray-400" /> },
+                        { label: 'Manage Pay Rates', icon: <SlidersHorizontal size={14} className="text-gray-400" /> },
+                        { label: 'Leave & Holiday Calendar', icon: <Calendar size={14} className="text-gray-400" /> },
+                        { label: 'Time & Attendance Settings', icon: <Settings size={14} className="text-gray-400" /> },
+                        { label: 'Export Attendance Data', icon: <Download size={14} className="text-gray-400" /> }
+                      ].map((act, i) => (
+                        <button key={i} onClick={() => alert(act.label)} className="w-full text-left py-2 px-3 hover:bg-gray-50 rounded-lg flex items-center gap-2 cursor-pointer transition-colors border-none bg-transparent text-gray-755 font-bold">
+                          {act.icon}<span>{act.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* LEAVE BALANCES */}
+                  <div className="bg-white rounded-2xl border border-gray-150 p-5 shadow-xs">
+                    <h4 className="text-[10px] font-black uppercase tracking-wider text-gray-700 mb-4">LEAVE BALANCES (As of 15 May 2025)</h4>
+                    <div className="space-y-2 text-xs font-semibold text-gray-700">
+                      {[
+                        { label: 'Annual Leave', val: '18.5 days' },
+                        { label: 'Personal Leave', val: '5.0 days' },
+                        { label: 'Sick Leave', val: '10.0 days' },
+                        { label: 'Long Service Leave', val: '25.0 days' }
+                      ].map((item, i) => (
+                        <div key={i} className="flex justify-between items-center border-b border-gray-50 pb-1.5 last:border-0 last:pb-0">
+                          <span className="text-gray-500 font-medium">{item.label}</span>
+                          <span className="font-bold text-gray-900">{item.val}</span>
+                        </div>
+                      ))}
+                      <div className="pt-2.5 border-t border-gray-100">
+                        <a href="#" onClick={e => {e.preventDefault(); alert('View Leave Balance Report');}} className="text-[10px] font-bold text-[#4F46E5] hover:underline">View Leave Balance Report ➔</a>
+                      </div>
+                    </div>
+                  </div>
+
+                </div>
+
+              </div>
+
+            </div>
+          );
+        })()}
+
+        
+        {/* ── Wages Tab Modals ─────────────────────────────────── */}
+        {wagesModal && (
+          <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setWagesModal(null)}>
+            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden" onClick={e => e.stopPropagation()}>
+
+              {/* VIEW TIMESHEET */}
+              {wagesModal.type === 'view-timesheet' && (
+                <div>
+                  <div className="flex items-center justify-between p-5 border-b border-gray-100">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center font-black text-sm border border-indigo-100">{wagesModal.data.init}</div>
+                      <div>
+                        <h3 className="font-black text-gray-900 text-sm">{wagesModal.data.name}</h3>
+                        <p className="text-[10px] text-gray-400 font-bold">{wagesModal.data.dept} · {wagesModal.data.payType}</p>
+                      </div>
+                    </div>
+                    <button onClick={() => setWagesModal(null)} className="p-1.5 hover:bg-gray-100 rounded-lg cursor-pointer border-none bg-transparent text-gray-400">✕</button>
+                  </div>
+                  <div className="p-5 grid grid-cols-2 gap-4 text-xs font-semibold">
+                    {[
+                      { label: 'Pay Rate', val: wagesModal.data.payRate },
+                      { label: 'Total Hours', val: wagesModal.data.hours + ' hrs' },
+                      { label: 'Est. Wages', val: wagesModal.data.estWages },
+                      { label: 'Status', val: wagesModal.data.status },
+                      { label: 'Check In', val: wagesModal.data.checkIn },
+                      { label: 'Check Out', val: wagesModal.data.checkOut },
+                      { label: 'Breaks', val: wagesModal.data.breaks },
+                    ].map((item, i) => (
+                      <div key={i} className="bg-gray-50 rounded-xl p-3">
+                        <span className="text-[10px] text-gray-400 font-bold block mb-0.5">{item.label}</span>
+                        <span className="font-bold text-gray-900 whitespace-pre-line">{item.val}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="p-4 border-t border-gray-100 flex justify-end gap-2">
+                    <button onClick={() => setWagesModal(null)} className="px-4 py-2 border border-gray-200 rounded-lg text-xs font-bold text-gray-600 hover:bg-gray-50 cursor-pointer">Close</button>
+                    <button onClick={() => setWagesModal({ type: 'edit-timesheet', data: wagesModal.data })} className="px-4 py-2 bg-[#4F46E5] text-white rounded-lg text-xs font-bold hover:bg-[#3730A3] cursor-pointer">Edit Entry</button>
+                  </div>
+                </div>
+              )}
+
+              {/* EDIT TIMESHEET */}
+              {wagesModal.type === 'edit-timesheet' && (
+                <div>
+                  <div className="flex items-center justify-between p-5 border-b border-gray-100">
+                    <h3 className="font-black text-gray-900 text-sm">Edit Timesheet — {wagesModal.data.name}</h3>
+                    <button onClick={() => setWagesModal(null)} className="p-1.5 hover:bg-gray-100 rounded-lg cursor-pointer border-none bg-transparent text-gray-400">✕</button>
+                  </div>
+                  <div className="p-5 space-y-3 text-xs font-semibold">
+                    {[
+                      { label: 'Check In Time', defaultVal: wagesModal.data.checkIn.split('\n')[0] },
+                      { label: 'Check Out Time', defaultVal: wagesModal.data.checkOut.split('\n')[0] },
+                      { label: 'Break Duration', defaultVal: wagesModal.data.breaks },
+                    ].map((field, i) => (
+                      <div key={i}>
+                        <label className="text-[10px] text-gray-400 font-bold block mb-1">{field.label}</label>
+                        <input defaultValue={field.defaultVal} className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-[#4F46E5]" />
+                      </div>
+                    ))}
+                    <div>
+                      <label className="text-[10px] text-gray-400 font-bold block mb-1">Notes</label>
+                      <textarea rows={2} placeholder="Add a note..." className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-[#4F46E5] resize-none" />
+                    </div>
+                  </div>
+                  <div className="p-4 border-t border-gray-100 flex justify-end gap-2">
+                    <button onClick={() => setWagesModal(null)} className="px-4 py-2 border border-gray-200 rounded-lg text-xs font-bold text-gray-600 hover:bg-gray-50 cursor-pointer">Cancel</button>
+                    <button onClick={() => { setWagesModal(null); }} className="px-4 py-2 bg-[#4F46E5] text-white rounded-lg text-xs font-bold hover:bg-[#3730A3] cursor-pointer">Save Changes</button>
+                  </div>
+                </div>
+              )}
+
+              {/* MORE OPTIONS TIMESHEET */}
+              {wagesModal.type === 'more-timesheet' && (
+                <div>
+                  <div className="flex items-center justify-between p-5 border-b border-gray-100">
+                    <h3 className="font-black text-gray-900 text-sm">Actions — {wagesModal.data.name}</h3>
+                    <button onClick={() => setWagesModal(null)} className="p-1.5 hover:bg-gray-100 rounded-lg cursor-pointer border-none bg-transparent text-gray-400">✕</button>
+                  </div>
+                  <div className="p-4 space-y-1.5">
+                    {['Approve Timesheet', 'Flag for Review', 'Print / Export Entry', 'View Full History', 'Delete Entry'].map((opt, i) => (
+                      <button key={i} onClick={() => { alert(opt + ' — ' + wagesModal.data.name); setWagesModal(null); }} className={`w-full text-left px-4 py-3 rounded-xl text-xs font-bold hover:bg-gray-50 cursor-pointer border-none bg-transparent transition-colors ${i === 4 ? 'text-red-500 hover:bg-red-50' : 'text-gray-700'}`}>{opt}</button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* VIEW LEAVE */}
+              {wagesModal.type === 'view-leave' && (
+                <div>
+                  <div className="flex items-center justify-between p-5 border-b border-gray-100">
+                    <h3 className="font-black text-gray-900 text-sm">Leave Request — {wagesModal.data.name}</h3>
+                    <button onClick={() => setWagesModal(null)} className="p-1.5 hover:bg-gray-100 rounded-lg cursor-pointer border-none bg-transparent text-gray-400">✕</button>
+                  </div>
+                  <div className="p-5 grid grid-cols-2 gap-4 text-xs font-semibold">
+                    {[
+                      { label: 'Leave Type', val: wagesModal.data.type },
+                      { label: 'Status', val: wagesModal.data.status },
+                      { label: 'Start Date', val: wagesModal.data.start },
+                      { label: 'End Date', val: wagesModal.data.end },
+                      { label: 'Total Days', val: wagesModal.data.days },
+                      { label: 'Applied On', val: wagesModal.data.applied },
+                      { label: 'Reason', val: wagesModal.data.reason },
+                    ].map((item, i) => (
+                      <div key={i} className="bg-gray-50 rounded-xl p-3">
+                        <span className="text-[10px] text-gray-400 font-bold block mb-0.5">{item.label}</span>
+                        <span className="font-bold text-gray-900">{item.val}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="p-4 border-t border-gray-100 flex justify-between items-center">
+                    <div className="flex gap-2">
+                      <button onClick={() => { setLeaveRows(prev => prev.map(r => r === wagesModal.data ? { ...r, status: 'Approved' } : r)); setWagesModal(null); }} className="px-3 py-2 bg-emerald-500 text-white rounded-lg text-xs font-bold hover:bg-emerald-600 cursor-pointer">✓ Approve</button>
+                      <button onClick={() => { setLeaveRows(prev => prev.map(r => r === wagesModal.data ? { ...r, status: 'Rejected' } : r)); setWagesModal(null); }} className="px-3 py-2 bg-red-500 text-white rounded-lg text-xs font-bold hover:bg-red-600 cursor-pointer">✕ Reject</button>
+                    </div>
+                    <button onClick={() => setWagesModal(null)} className="px-4 py-2 border border-gray-200 rounded-lg text-xs font-bold text-gray-600 hover:bg-gray-50 cursor-pointer">Close</button>
+                  </div>
+                </div>
+              )}
+
+              {/* APPROVE LEAVE */}
+              {wagesModal.type === 'approve-leave' && (
+                <div>
+                  <div className="flex items-center justify-between p-5 border-b border-gray-100">
+                    <h3 className="font-black text-gray-900 text-sm">Approve / Reject Leave</h3>
+                    <button onClick={() => setWagesModal(null)} className="p-1.5 hover:bg-gray-100 rounded-lg cursor-pointer border-none bg-transparent text-gray-400">✕</button>
+                  </div>
+                  <div className="p-5 space-y-3 text-xs">
+                    <p className="text-gray-600 font-semibold"><strong>{wagesModal.data.name}</strong> has requested <strong>{wagesModal.data.type}</strong> from <strong>{wagesModal.data.start}</strong> to <strong>{wagesModal.data.end}</strong> ({wagesModal.data.days} days).</p>
+                    <p className="text-gray-500">Reason: {wagesModal.data.reason}</p>
+                    <div>
+                      <label className="text-[10px] text-gray-400 font-bold block mb-1">Manager Note (optional)</label>
+                      <textarea rows={2} placeholder="Add a note for the employee..." className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-[#4F46E5] resize-none" />
+                    </div>
+                  </div>
+                  <div className="p-4 border-t border-gray-100 flex gap-2 justify-end">
+                    <button onClick={() => setWagesModal(null)} className="px-4 py-2 border border-gray-200 rounded-lg text-xs font-bold text-gray-600 hover:bg-gray-50 cursor-pointer">Cancel</button>
+                    <button onClick={() => { setLeaveRows(prev => prev.map(r => r === wagesModal.data ? { ...r, status: 'Rejected' } : r)); setWagesModal(null); }} className="px-4 py-2 bg-red-500 text-white rounded-lg text-xs font-bold hover:bg-red-600 cursor-pointer">✕ Reject</button>
+                    <button onClick={() => { setLeaveRows(prev => prev.map(r => r === wagesModal.data ? { ...r, status: 'Approved' } : r)); setWagesModal(null); }} className="px-4 py-2 bg-emerald-500 text-white rounded-lg text-xs font-bold hover:bg-emerald-600 cursor-pointer">✓ Approve</button>
+                  </div>
+                </div>
+              )}
+
+              {/* MORE OPTIONS LEAVE */}
+              {wagesModal.type === 'more-leave' && (
+                <div>
+                  <div className="flex items-center justify-between p-5 border-b border-gray-100">
+                    <h3 className="font-black text-gray-900 text-sm">Leave Options — {wagesModal.data.name}</h3>
+                    <button onClick={() => setWagesModal(null)} className="p-1.5 hover:bg-gray-100 rounded-lg cursor-pointer border-none bg-transparent text-gray-400">✕</button>
+                  </div>
+                  <div className="p-4 space-y-1.5">
+                    {['Approve Leave', 'Reject Leave', 'Edit Request', 'Print / Export', 'Delete Request'].map((opt, i) => (
+                      <button key={i} onClick={() => {
+                        if (opt === 'Approve Leave') setLeaveRows(prev => prev.map(r => r === wagesModal.data ? { ...r, status: 'Approved' } : r));
+                        else if (opt === 'Reject Leave') setLeaveRows(prev => prev.map(r => r === wagesModal.data ? { ...r, status: 'Rejected' } : r));
+                        else if (opt === 'Delete Request') setLeaveRows(prev => prev.filter(r => r !== wagesModal.data));
+                        setWagesModal(null);
+                      }} className={`w-full text-left px-4 py-3 rounded-xl text-xs font-bold hover:bg-gray-50 cursor-pointer border-none bg-transparent transition-colors ${i === 4 ? 'text-red-500 hover:bg-red-50' : 'text-gray-700'}`}>{opt}</button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* NEW LEAVE REQUEST */}
+              {wagesModal.type === 'new-leave' && (
+                <div>
+                  <div className="flex items-center justify-between p-5 border-b border-gray-100">
+                    <h3 className="font-black text-gray-900 text-sm">New Leave Request</h3>
+                    <button onClick={() => setWagesModal(null)} className="p-1.5 hover:bg-gray-100 rounded-lg cursor-pointer border-none bg-transparent text-gray-400">✕</button>
+                  </div>
+                  <div className="p-5 space-y-3 text-xs font-semibold">
+                    {[
+                      { label: 'Staff Member', type: 'select', options: timesheetRows.map(r => r.name) },
+                      { label: 'Leave Type', type: 'select', options: ['Annual Leave', 'Sick Leave', 'Personal Leave', 'Long Service Leave'] },
+                      { label: 'Start Date', type: 'date' },
+                      { label: 'End Date', type: 'date' },
+                    ].map((field, i) => (
+                      <div key={i}>
+                        <label className="text-[10px] text-gray-400 font-bold block mb-1">{field.label}</label>
+                        {field.type === 'select' ? (
+                          <select className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-[#4F46E5]">
+                            {field.options.map(o => <option key={o}>{o}</option>)}
+                          </select>
+                        ) : (
+                          <input type={field.type} className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-[#4F46E5]" />
+                        )}
+                      </div>
+                    ))}
+                    <div>
+                      <label className="text-[10px] text-gray-400 font-bold block mb-1">Reason</label>
+                      <textarea rows={2} placeholder="Reason for leave..." className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-[#4F46E5] resize-none" />
+                    </div>
+                  </div>
+                  <div className="p-4 border-t border-gray-100 flex justify-end gap-2">
+                    <button onClick={() => setWagesModal(null)} className="px-4 py-2 border border-gray-200 rounded-lg text-xs font-bold text-gray-600 hover:bg-gray-50 cursor-pointer">Cancel</button>
+                    <button onClick={() => {
+                      setLeaveRows(prev => [...prev, { name: 'New Staff', type: 'Annual Leave', start: '—', end: '—', days: '1.0', reason: 'New request', status: 'Pending', applied: new Date().toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) }]);
+                      setWagesModal(null);
+                    }} className="px-4 py-2 bg-[#4F46E5] text-white rounded-lg text-xs font-bold hover:bg-[#3730A3] cursor-pointer">Submit Request</button>
+                  </div>
+                </div>
+              )}
+
+            </div>
+          </div>
+        )}
+
+        {/* Tab: Assets & Fleet (7.5) */}
+        {cockpitTab === 'Assets & Fleet' && (() => {
+          const assetData = assetRows;
+
+          return (
+            <div className="space-y-6">
+              {/* Branch overview box */}
+              <div className="bg-white rounded-2xl border border-gray-150 p-6 shadow-xs grid grid-cols-1 lg:grid-cols-5 gap-6 items-start">
+                {/* Depot Photo */}
+                <div className="lg:col-span-1 flex flex-col gap-3">
+                  <div className="w-full h-32 rounded-xl overflow-hidden bg-gray-100 border border-gray-200">
+                    <img src={sydneyDepot} alt="Sydney Head Office" className="w-full h-full object-cover" />
+                  </div>
+                  <button className="py-2 px-3 border border-gray-200 hover:bg-gray-50 rounded-lg text-[10px] font-bold text-gray-600 transition-colors shadow-2xs cursor-pointer text-center w-full border-none bg-transparent">
+                    Change Branch
+                  </button>
+                </div>
+
+                {/* Branch Details Summary Grid */}
+                <div className="lg:col-span-4 grid grid-cols-1 sm:grid-cols-4 gap-6 text-xs font-semibold text-gray-755 text-left">
+                  {/* Col 1: Name and code */}
+                  <div className="space-y-2">
+                    <div>
+                      <div className="flex items-center gap-2 mb-3">
+                        <h3 className="text-base font-black text-gray-900 leading-tight">{selectedBranch.name || 'Sydney Head Office'}</h3>
+                        <span className="px-2 py-0.5 text-[9px] font-black bg-emerald-50 text-emerald-600 border border-emerald-250 rounded">Active</span>
+                      </div>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-gray-400 font-bold block">Branch Code</span>
+                      <span className="text-gray-900 font-bold font-mono">{selectedBranch.code || 'SYD-HO'}</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-gray-400 font-bold block">Company</span>
+                      <span className="text-gray-900 font-bold">{selectedBranch.company || 'Hero Logistics Pty Ltd'}</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-gray-400 font-bold block">Branch Type</span>
+                      <span className="text-gray-900 font-bold">{selectedBranch.code === 'SYD-HO' ? 'Head Office' : 'Local Branch'}</span>
+                    </div>
+                  </div>
+
+                  {/* Col 2: Manager & Contact */}
+                  <div className="space-y-2 pt-1">
+                    <div>
+                      <span className="text-[10px] text-gray-400 font-bold block">Branch Manager</span>
+                      <span className="text-gray-900 font-bold">{selectedBranch.manager || 'Sarah Mitchell'}</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-gray-400 font-bold block">Phone</span>
+                      <span className="text-gray-900 font-bold">+61 2 9123 4567</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-gray-400 font-bold block">Email</span>
+                      <span className="text-gray-900 font-bold block break-all">{selectedBranch.email || 'sarah.mitchell@herologistics.com.au'}</span>
+                    </div>
+                  </div>
+
+                  {/* Col 3: Address & Timezone */}
+                  <div className="space-y-2 pt-1">
+                    <div>
+                      <span className="text-[10px] text-gray-400 font-bold block">Address</span>
+                      <span className="text-gray-900 font-bold block leading-relaxed">
+                        25 Logistics Drive<br />
+                        Eastern Creek, NSW 2766<br />
+                        {selectedBranch.country || 'Australia'}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-gray-400 font-bold block">Time Zone</span>
+                      <span className="text-gray-900 font-bold">
+                        {selectedBranch.country === 'New Zealand' ? 'Pacific/Auckland (NZST)' : 'Australia/Sydney (AEST)'}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Col 4: Status Details */}
+                  <div className="space-y-2 pt-1">
+                    <div>
+                      <span className="text-[10px] text-gray-400 font-bold block">Status</span>
+                      <span className="flex items-center gap-1.5 font-bold text-emerald-600">
+                        <span className="w-2 h-2 rounded-full bg-emerald-500"></span> Active
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-gray-400 font-bold block">Established</span>
+                      <span className="text-gray-900 font-bold">01 Jan 2020</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-gray-400 font-bold block">Currency</span>
+                      <span className="text-gray-900 font-bold">
+                        {selectedBranch.country === 'New Zealand' ? 'NZD - New Zealand Dollar' : 'AUD - Australian Dollar'}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-gray-400 font-bold block">Payment Terms</span>
+                      <span className="text-gray-900 font-bold">30 Days</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Layout side-by-side */}
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+                
+                {/* Left Column (Takes 2/3 width) */}
+                <div className="lg:col-span-2 space-y-6">
+                  
+                  {/* Table Widget */}
+                  <div className="bg-white rounded-2xl border border-gray-150 shadow-xs overflow-hidden">
+                    <div className="p-6 border-b border-gray-100 bg-gray-50/15">
+                      <div className="flex justify-between items-center mb-4">
+                        <h4 className="text-[10px] font-black uppercase tracking-wider text-gray-755">ASSIGNED VEHICLES & ASSETS (24)</h4>
+                      </div>
+
+                      {/* Search and select elements */}
+                      <div className="flex flex-wrap gap-3 items-center justify-between">
+                        <div className="flex flex-wrap gap-2 items-center flex-grow">
+                          <div className="relative flex-grow max-w-xs">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={13} />
+                            <input type="text" placeholder="Search assets..." className="pl-8 pr-4 py-2 border border-gray-200 bg-white rounded-lg text-xs w-full focus:outline-none placeholder-gray-400" />
+                          </div>
+                          <select className="px-3 py-2 border border-gray-200 bg-white rounded-lg text-xs text-gray-600 focus:outline-none cursor-pointer"><option>All Categories</option></select>
+                          <select className="px-3 py-2 border border-gray-200 bg-white rounded-lg text-xs text-gray-600 focus:outline-none cursor-pointer"><option>All Types</option></select>
+                          <select className="px-3 py-2 border border-gray-200 bg-white rounded-lg text-xs text-gray-600 focus:outline-none cursor-pointer"><option>All Status</option></select>
+                          <button className="px-3 py-2 border border-gray-200 bg-white hover:bg-gray-50 rounded-lg text-xs font-bold text-gray-600 flex items-center gap-1.5 cursor-pointer shadow-3xs"><Filter size={12} /> Filters</button>
+                        </div>
+                        <div className="flex gap-2">
+                          <button onClick={() => alert('Exporting asset list...')} className="px-3 py-2 border border-gray-200 bg-white hover:bg-gray-50 rounded-lg text-xs font-bold text-gray-650 flex items-center gap-1.5 cursor-pointer shadow-3xs"><Download size={12} /> Export</button>
+                          <button className="p-2 border border-gray-200 bg-white hover:bg-gray-50 rounded-lg text-gray-500 cursor-pointer shadow-3xs"><RefreshCw size={12} /></button>
+                        </div>
+                      </div>
+
+                      {/* Inner sub-tabs */}
+                      <div className="flex gap-4 mt-5 border-b border-gray-100 text-xs font-bold w-max">
+                        {['All (24)', 'Vehicles (6)', 'Assets (18)'].map((t) => (
+                          <button key={t} onClick={() => setAssetSubTab(t)} className={`pb-2 border-b-2 transition-colors cursor-pointer ${t === assetSubTab ? 'border-[#4F46E5] text-[#4F46E5]' : 'border-transparent text-gray-400 hover:text-gray-700'}`}>{t}</button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Assigned assets list table */}
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left border-collapse text-xs">
+                        <thead>
+                          <tr className="bg-gray-50 border-b border-gray-150 font-bold text-gray-400 uppercase tracking-wider text-[10px]">
+                            <th className="py-3 px-3 w-10"></th>
+                            <th className="py-3 px-4">Asset / Registration</th>
+                            <th className="py-3 px-4">Type</th>
+                            <th className="py-3 px-4">Category</th>
+                            <th className="py-3 px-4">Assigned To</th>
+                            <th className="py-3 px-4">Status</th>
+                            <th className="py-3 px-4">Condition</th>
+                            <th className="py-3 px-4">Next Service / Due</th>
+                            <th className="py-3 px-4 text-center">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-100 font-semibold text-gray-750">
+                          {assetData.filter(r => assetSubTab === 'All (24)' || (assetSubTab === 'Vehicles (6)' && (r.type === 'Truck' || r.type === 'Trailer' || r.type === 'Vehicle')) || (assetSubTab === 'Assets (18)' && r.type === 'Asset')).map((row, idx) => (
+                            <tr key={idx} className="hover:bg-gray-50 transition-colors">
+                              <td className="py-3 px-3 text-center">
+                                <div className="w-8 h-8 rounded-lg bg-gray-50 border border-gray-200 flex items-center justify-center text-base">{row.icon}</div>
+                              </td>
+                              <td className="py-3 px-4">
+                                <div className="font-bold text-gray-900 whitespace-pre-line text-[11px] leading-snug">{row.reg}</div>
+                              </td>
+                              <td className="py-3 px-4">
+                                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${row.typeBg}`}>{row.type}</span>
+                              </td>
+                              <td className="py-3 px-4 text-gray-700">{row.category}</td>
+                              <td className="py-3 px-4 text-gray-700 whitespace-pre-line text-[11px] leading-normal">{row.assigned}</td>
+                              <td className="py-3 px-4">
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border bg-emerald-50 text-emerald-600 border-emerald-100">{row.status}</span>
+                              </td>
+                              <td className="py-3 px-4">
+                                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${row.condition === 'Good' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 'bg-amber-50 text-amber-600 border-amber-105'}`}>{row.condition}</span>
+                              </td>
+                              <td className={`py-3 px-4 whitespace-pre-line text-[11px] leading-normal ${row.urgent ? 'text-red-500 font-bold' : 'text-gray-700'}`}>{row.nextService}</td>
+                              <td className="py-3 px-4 text-center">
+                                <div className="flex items-center justify-center gap-1">
+                                  <button onClick={() => setAssetModal({ type: 'view', data: row })} className="p-1 hover:bg-indigo-50 rounded text-gray-400 hover:text-indigo-600 cursor-pointer transition-colors"><Eye size={13} /></button>
+                                  <button onClick={() => setAssetModal({ type: 'edit', data: row })} className="p-1 hover:bg-blue-50 rounded text-gray-400 hover:text-blue-600 cursor-pointer transition-colors"><Edit size={13} /></button>
+                                  <button onClick={() => setAssetModal({ type: 'more', data: row })} className="p-1 hover:bg-gray-100 rounded text-gray-400 hover:text-gray-700 cursor-pointer transition-colors"><MoreVertical size={13} /></button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    {/* Pagination */}
+                    <div className="flex items-center justify-between px-4 py-3 border-t border-gray-100 text-xs font-semibold text-gray-500 bg-gray-50/30">
+                      <span>Showing 1 to 8 of 24 assets</span>
+                      <div className="flex items-center gap-2">
+                        <button className="p-1.5 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer"><ChevronLeft size={12} /></button>
+                        {[1,2,3].map(n => (
+                          <button key={n} className={`w-7 h-7 flex items-center justify-center border rounded-lg font-bold text-xs cursor-pointer ${n === 1 ? 'border-[#4F46E5] bg-[#4F46E5] text-white' : 'border-gray-200 hover:bg-gray-50 text-gray-600'}`}>{n}</button>
+                        ))}
+                        <button className="p-1.5 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer"><ChevronRight size={12} /></button>
+                      </div>
+                      <select className="px-2 py-1 border border-gray-200 rounded-lg bg-white text-xs focus:outline-none cursor-pointer"><option>10 / page</option></select>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right Column - Sidebar (Takes 1/3 width) */}
+                <div className="space-y-6">
+                  
+                  {/* ASSET SUMMARY CARD GRID */}
+                  <div className="bg-white rounded-2xl border border-gray-150 p-5 shadow-xs">
+                    <h4 className="text-[10px] font-black uppercase tracking-wider text-gray-700 mb-4">ASSET SUMMARY</h4>
+                    <div className="grid grid-cols-2 gap-3">
+                      {[
+                        { label: 'Vehicles', val: '6', color: '#3B82F6', bg: '#EFF6FF', icon: '🚛' },
+                        { label: 'Assets', val: '18', color: '#8B5CF6', bg: '#F5F3FF', icon: '📦' },
+                        { label: 'Total Assets', val: '24', color: '#4F46E5', bg: '#EEF2FF', icon: '📋' },
+                        { label: 'Active', val: '22', color: '#10B981', bg: '#ECFDF5', icon: '✅' }
+                      ].map((item, i) => (
+                        <div key={i} className="p-3.5 rounded-xl border border-gray-150 flex items-center gap-3 shadow-3xs" style={{ backgroundColor: item.bg }}>
+                          <span className="text-xl leading-none">{item.icon}</span>
+                          <div>
+                            <strong className="text-lg font-black text-gray-900 leading-none block">{item.val}</strong>
+                            <span className="text-[9px] text-gray-500 font-bold block mt-0.5 leading-snug">{item.label}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* ASSET BY CATEGORY CONIC DONUT */}
+                  <div className="bg-white rounded-2xl border border-gray-150 p-5 shadow-xs">
+                    <div className="flex justify-between items-center mb-4">
+                      <h4 className="text-[10px] font-black uppercase tracking-wider text-gray-700">ASSET BY CATEGORY</h4>
+                      <a href="#" onClick={e => {e.preventDefault(); alert('View Category Report');}} className="text-[10px] font-bold text-[#4F46E5] hover:underline">View Report ➔</a>
+                    </div>
+                    <div className="flex flex-col sm:flex-row items-center gap-6 justify-center">
+                      <div className="relative w-24 h-24 shrink-0 rounded-full flex items-center justify-center border border-gray-100" style={{ background: 'conic-gradient(#3B82F6 0% 8.3%, #34D399 8.3% 25%, #FBBF24 25% 37.5%, #60A5FA 37.5% 54%, #F472B6 54% 66.7%, #A78BFA 66.7% 75%, #9CA3AF 75% 100%)' }}>
+                        <div className="w-16 h-16 rounded-full bg-white flex flex-col items-center justify-center shadow-xs">
+                          <span className="text-base font-black text-gray-900 leading-none">24</span>
+                          <span className="text-[7px] text-gray-400 font-bold uppercase mt-0.5 tracking-wider">Total</span>
+                        </div>
+                      </div>
+                      <div className="space-y-1 text-xs font-semibold flex-grow w-full">
+                        {[
+                          { label: 'Trucks', count: 2, color: '#3B82F6' },
+                          { label: 'Trailers', count: 4, color: '#34D399' },
+                          { label: 'Forklifts', count: 3, color: '#FBBF24' },
+                          { label: 'Containers', count: 4, color: '#60A5FA' },
+                          { label: 'Equipment', count: 3, color: '#F472B6' },
+                          { label: 'IT & Devices', count: 2, color: '#A78BFA' },
+                          { label: 'Other', count: 6, color: '#9CA3AF' }
+                        ].map((item, i) => (
+                          <div key={i} className="flex items-center justify-between">
+                            <span className="flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: item.color }} />{item.label}</span>
+                            <span className="font-bold text-gray-800">{item.count}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* MAINTENANCE ALERTS */}
+                  <div className="bg-white rounded-2xl border border-gray-150 p-5 shadow-xs">
+                    <div className="flex justify-between items-center mb-3">
+                      <h4 className="text-[10px] font-black uppercase tracking-wider text-gray-700">MAINTENANCE ALERTS</h4>
+                      <a href="#" onClick={e => e.preventDefault()} className="text-[10px] font-bold text-[#4F46E5] hover:underline">View All ➔</a>
+                    </div>
+                    <div className="space-y-2 text-xs font-semibold">
+                      <div className="flex items-center justify-between p-3 bg-amber-50 border border-amber-100 rounded-xl">
+                        <span className="flex items-center gap-2 text-amber-600 font-bold">⚠️ 3 Due Soon</span>
+                        <span className="text-amber-605 font-black text-[9px]">Next 30 days</span>
+                      </div>
+                      <div className="flex items-center justify-between p-3 bg-red-50 border border-red-100 rounded-xl">
+                        <span className="flex items-center gap-2 text-red-600 font-bold">🚨 1 Overdue</span>
+                        <span className="text-red-605 font-black text-[9px] uppercase tracking-wide">Requires Attention</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* QUICK ACTIONS */}
+                  <div className="bg-white rounded-2xl border border-gray-150 p-5 shadow-xs">
+                    <h4 className="text-[10px] font-black uppercase tracking-wider text-gray-700 mb-3">QUICK ACTIONS</h4>
+                    <div className="space-y-2.5 text-xs font-semibold text-gray-700">
+                      {[
+                        { label: 'Assign Existing Vehicle', action: () => setAssetModal({ type: 'assign', data: null }) },
+                        { label: 'Assign Existing Asset', action: () => setAssetModal({ type: 'assign', data: null }) },
+                        { label: 'Transfer to Another Branch', action: () => alert('Transfer to Another Branch') },
+                        { label: 'Unassign Asset / Vehicle', action: () => alert('Unassign Asset / Vehicle') },
+                        { label: 'View Assignment History', action: () => alert('View Assignment History') },
+                        { label: 'Asset Maintenance Schedule', action: () => alert('Asset Maintenance Schedule') },
+                        { label: 'Asset Compliance Documents', action: () => alert('Asset Compliance Documents') },
+                        { label: 'Export Asset List', action: () => { const csv = ['Reg,Type,Category,Status,Condition', ...assetRows.map(r => r.reg.replace('\n','/') + ',' + r.type + ',' + r.category + ',' + r.status + ',' + r.condition)].join('\n'); const b = new Blob([csv],{type:'text/csv'}); const a = document.createElement('a'); a.href=URL.createObjectURL(b); a.download='asset_list.csv'; a.click(); } }
+                      ].map((item, i) => (
+                        <button key={i} onClick={item.action} className="w-full text-left py-2 px-3 hover:bg-indigo-50 rounded-lg flex items-center gap-2 cursor-pointer transition-colors border-none bg-transparent text-gray-700 hover:text-[#4F46E5] font-semibold">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#4F46E5] flex-shrink-0" />{item.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* ASSIGNMENT HISTORY */}
+                  <div className="bg-white rounded-2xl border border-gray-150 p-5 shadow-xs">
+                    <div className="flex justify-between items-center mb-3">
+                      <h4 className="text-[10px] font-black uppercase tracking-wider text-gray-700">ASSIGNMENT HISTORY (Recent)</h4>
+                      <a href="#" onClick={e => e.preventDefault()} className="text-[10px] font-bold text-[#4F46E5] hover:underline">View All ➔</a>
+                    </div>
+                    <div className="space-y-3.5 text-xs font-semibold">
+                      {[
+                        { asset: 'Trailer T-21', desc: 'Transferred to Sydney HO Fleet', date: '15 May 2025', user: 'Sarah M.', color: 'bg-emerald-50 text-emerald-600' },
+                        { asset: 'Forklift FL-02', desc: 'Unassigned from Warehouse 2', date: '12 May 2025', user: 'James P.', color: 'bg-amber-50 text-amber-600' },
+                        { asset: 'Truck B-Double 100', desc: 'Transferred from Melbourne Depot', date: '10 May 2025', user: 'Sarah M.', color: 'bg-blue-50 text-blue-600' }
+                      ].map((item, i) => (
+                        <div key={i} className="flex items-start gap-3">
+                          <span className={`px-1.5 py-0.5 rounded text-[8px] font-black ${item.color} flex-shrink-0 mt-0.5`}>➔</span>
+                          <div>
+                            <div className="font-bold text-gray-900 text-[11px] leading-tight">{item.asset}</div>
+                            <div className="text-[10px] text-gray-450 mt-1 font-medium">{item.desc}</div>
+                            <div className="text-[9px] text-gray-400 mt-0.5">By {item.user} · {item.date}</div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+
+            
+
+            </div>
+          );
+        })()}
+
+
+        {/* ── Asset & Fleet Modals ─────────────────────────── */}
+        {assetModal && (
+          <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setAssetModal(null)}>
+            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden" onClick={e => e.stopPropagation()}>
+
+              {/* VIEW ASSET */}
+              {assetModal.type === 'view' && (
+                <div>
+                  <div className="flex items-center justify-between p-5 border-b border-gray-100">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-gray-50 border border-gray-200 flex items-center justify-center text-xl">{assetModal.data.icon}</div>
+                      <div>
+                        <h3 className="font-black text-gray-900 text-sm whitespace-pre-line leading-tight">{assetModal.data.reg}</h3>
+                        <p className="text-[10px] text-gray-400 font-bold mt-0.5">{assetModal.data.type} · {assetModal.data.category}</p>
+                      </div>
+                    </div>
+                    <button onClick={() => setAssetModal(null)} className="p-1.5 hover:bg-gray-100 rounded-lg cursor-pointer border-none bg-transparent text-gray-400">✕</button>
+                  </div>
+                  <div className="p-5 grid grid-cols-2 gap-4 text-xs font-semibold">
+                    {[
+                      { label: 'Assigned To', val: assetModal.data.assigned },
+                      { label: 'Status', val: assetModal.data.status },
+                      { label: 'Condition', val: assetModal.data.condition },
+                      { label: 'Next Service', val: assetModal.data.nextService },
+                      { label: 'Category', val: assetModal.data.category },
+                      { label: 'Type', val: assetModal.data.type },
+                    ].map((item, i) => (
+                      <div key={i} className="bg-gray-50 rounded-xl p-3">
+                        <span className="text-[10px] text-gray-400 font-bold block mb-0.5">{item.label}</span>
+                        <span className="font-bold text-gray-900 whitespace-pre-line">{item.val}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="p-4 border-t border-gray-100 flex justify-end gap-2">
+                    <button onClick={() => setAssetModal(null)} className="px-4 py-2 border border-gray-200 rounded-lg text-xs font-bold text-gray-600 hover:bg-gray-50 cursor-pointer">Close</button>
+                    <button onClick={() => setAssetModal({ type: 'edit', data: assetModal.data })} className="px-4 py-2 bg-[#4F46E5] text-white rounded-lg text-xs font-bold hover:bg-[#3730A3] cursor-pointer">Edit Asset</button>
+                  </div>
+                </div>
+              )}
+
+              {/* EDIT ASSET */}
+              {assetModal.type === 'edit' && (
+                <div>
+                  <div className="flex items-center justify-between p-5 border-b border-gray-100">
+                    <h3 className="font-black text-gray-900 text-sm">Edit Asset — {assetModal.data.reg.split('\n')[0]}</h3>
+                    <button onClick={() => setAssetModal(null)} className="p-1.5 hover:bg-gray-100 rounded-lg cursor-pointer border-none bg-transparent text-gray-400">✕</button>
+                  </div>
+                  <div className="p-5 space-y-3 text-xs font-semibold">
+                    {[
+                      { label: 'Category', defaultVal: assetModal.data.category },
+                      { label: 'Assigned To', defaultVal: assetModal.data.assigned.split('\n')[0] },
+                      { label: 'Condition', defaultVal: assetModal.data.condition },
+                      { label: 'Next Service Date', defaultVal: assetModal.data.nextService.split('\n')[0] },
+                    ].map((field, i) => (
+                      <div key={i}>
+                        <label className="text-[10px] text-gray-400 font-bold block mb-1">{field.label}</label>
+                        <input defaultValue={field.defaultVal} className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-[#4F46E5]" />
+                      </div>
+                    ))}
+                    <div>
+                      <label className="text-[10px] text-gray-400 font-bold block mb-1">Status</label>
+                      <select defaultValue={assetModal.data.status} className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-[#4F46E5]">
+                        <option>Active</option><option>Inactive</option><option>Under Maintenance</option><option>Decommissioned</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-[10px] text-gray-400 font-bold block mb-1">Notes</label>
+                      <textarea rows={2} placeholder="Add a note..." className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-[#4F46E5] resize-none" />
+                    </div>
+                  </div>
+                  <div className="p-4 border-t border-gray-100 flex justify-end gap-2">
+                    <button onClick={() => setAssetModal(null)} className="px-4 py-2 border border-gray-200 rounded-lg text-xs font-bold text-gray-600 hover:bg-gray-50 cursor-pointer">Cancel</button>
+                    <button onClick={() => { setAssetModal(null); }} className="px-4 py-2 bg-[#4F46E5] text-white rounded-lg text-xs font-bold hover:bg-[#3730A3] cursor-pointer">Save Changes</button>
+                  </div>
+                </div>
+              )}
+
+              {/* MORE OPTIONS */}
+              {assetModal.type === 'more' && (
+                <div>
+                  <div className="flex items-center justify-between p-5 border-b border-gray-100">
+                    <h3 className="font-black text-gray-900 text-sm">Options — {assetModal.data.reg.split('\n')[0]}</h3>
+                    <button onClick={() => setAssetModal(null)} className="p-1.5 hover:bg-gray-100 rounded-lg cursor-pointer border-none bg-transparent text-gray-400">✕</button>
+                  </div>
+                  <div className="p-4 space-y-1.5">
+                    {['Transfer to Another Branch', 'Schedule Maintenance', 'View Service History', 'Unassign Asset', 'Print Asset Details', 'Decommission Asset'].map((opt, i) => (
+                      <button key={i} onClick={() => { alert(opt + ' — ' + assetModal.data.reg.split('\n')[0]); setAssetModal(null); }} className={`w-full text-left px-4 py-3 rounded-xl text-xs font-bold hover:bg-gray-50 cursor-pointer border-none bg-transparent transition-colors ${i === 5 ? 'text-red-500 hover:bg-red-50' : 'text-gray-700'}`}>{opt}</button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* ASSIGN NEW ASSET */}
+              {assetModal.type === 'assign' && (
+                <div>
+                  <div className="flex items-center justify-between p-5 border-b border-gray-100">
+                    <h3 className="font-black text-gray-900 text-sm">Assign Asset / Vehicle</h3>
+                    <button onClick={() => setAssetModal(null)} className="p-1.5 hover:bg-gray-100 rounded-lg cursor-pointer border-none bg-transparent text-gray-400">✕</button>
+                  </div>
+                  <div className="p-5 space-y-3 text-xs font-semibold">
+                    {[
+                      { label: 'Asset Type', type: 'select', options: ['Vehicle', 'Truck', 'Trailer', 'Asset'] },
+                      { label: 'Asset / Registration', type: 'text', placeholder: 'e.g. NSW 1AB2CD' },
+                      { label: 'Category', type: 'select', options: ['Rigid Truck', 'Curtain Sider', 'Forklift', 'Light Vehicle', 'IT Equipment', 'Power Equipment'] },
+                      { label: 'Assigned To Location', type: 'text', placeholder: 'e.g. Warehouse 1' },
+                    ].map((field, i) => (
+                      <div key={i}>
+                        <label className="text-[10px] text-gray-400 font-bold block mb-1">{field.label}</label>
+                        {field.type === 'select' ? (
+                          <select className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-[#4F46E5]">
+                            {field.options.map(o => <option key={o}>{o}</option>)}
+                          </select>
+                        ) : (
+                          <input type="text" placeholder={field.placeholder} className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-[#4F46E5]" />
+                        )}
+                      </div>
+                    ))}
+                    <div>
+                      <label className="text-[10px] text-gray-400 font-bold block mb-1">Reason / Notes</label>
+                      <textarea rows={2} placeholder="Reason for assignment..." className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-[#4F46E5] resize-none" />
+                    </div>
+                  </div>
+                  <div className="p-4 border-t border-gray-100 flex justify-end gap-2">
+                    <button onClick={() => setAssetModal(null)} className="px-4 py-2 border border-gray-200 rounded-lg text-xs font-bold text-gray-600 hover:bg-gray-50 cursor-pointer">Cancel</button>
+                    <button onClick={() => { setAssetRows(prev => [...prev, { reg: 'New Asset', type: 'Asset', typeBg: 'bg-purple-50 text-purple-650 border-purple-100', category: 'Other', assigned: 'Sydney Head Office', status: 'Active', condition: 'Good', nextService: 'N/A', urgent: false, icon: '📋' }]); setAssetModal(null); }} className="px-4 py-2 bg-[#4F46E5] text-white rounded-lg text-xs font-bold hover:bg-[#3730A3] cursor-pointer">Assign Asset</button>
+                  </div>
+                </div>
+              )}
+
+            </div>
+          </div>
+        )}
+
+                {/* Tab: Performance (7.6) */}
+        {cockpitTab === 'Performance' && (() => {
+          return (
+            <div className="space-y-6">
+
+              {/* Top Row: Branch Card (left) + Date Filters (right) */}
+              <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
+
+                {/* Branch Overview Card */}
+                <div className="xl:col-span-2 bg-white rounded-2xl border border-gray-150 p-6 shadow-xs grid grid-cols-1 lg:grid-cols-5 gap-6 items-start">
+                  <div className="lg:col-span-1 flex flex-col gap-3">
+                    <div className="w-full h-28 rounded-xl overflow-hidden bg-gray-100 border border-gray-200">
+                      <img src={sydneyDepot} alt="Sydney Head Office" className="w-full h-full object-cover" />
+                    </div>
+                    <button className="py-2 px-3 border border-gray-200 hover:bg-gray-50 rounded-lg text-[10px] font-bold text-gray-600 transition-colors shadow-2xs cursor-pointer text-center w-full border-none bg-transparent">
+                      Change Branch
+                    </button>
+                  </div>
+                  <div className="lg:col-span-4 grid grid-cols-1 sm:grid-cols-4 gap-4 text-xs font-semibold text-gray-755 text-left">
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2 mb-2">
+                        <h3 className="text-base font-black text-gray-900 leading-tight">{selectedBranch.name || 'Sydney Head Office'}</h3>
+                        <span className="px-2 py-0.5 text-[9px] font-black bg-emerald-50 text-emerald-600 border border-emerald-250 rounded">Active</span>
+                      </div>
+                      <div><span className="text-[10px] text-gray-400 font-bold block">Branch Code</span><span className="text-gray-900 font-bold font-mono">{selectedBranch.code || 'SYD-HO'}</span></div>
+                      <div><span className="text-[10px] text-gray-400 font-bold block">Branch Type</span><span className="text-gray-900 font-bold">Head Office</span></div>
+                    </div>
+                    <div className="space-y-2 pt-1">
+                      <div><span className="text-[10px] text-gray-400 font-bold block">Branch Manager</span><span className="text-gray-900 font-bold">{selectedBranch.manager || 'Sarah Mitchell'}</span></div>
+                      <div><span className="text-[10px] text-gray-400 font-bold block">Phone</span><span className="text-gray-900 font-bold">+61 2 9123 4567</span></div>
+                    </div>
+                    <div className="space-y-2 pt-1">
+                      <div><span className="text-[10px] text-gray-400 font-bold block">Address</span><span className="text-gray-900 font-bold block leading-relaxed">25 Logistics Drive<br />Eastern Creek, NSW 2766<br />{selectedBranch.country || 'Australia'}</span></div>
+                      <div><span className="text-[10px] text-gray-400 font-bold block">Time Zone</span><span className="text-gray-900 font-bold">Australia/Sydney (AEST)</span></div>
+                    </div>
+                    <div className="space-y-2 pt-1">
+                      <div><span className="text-[10px] text-gray-400 font-bold block">Status</span><span className="flex items-center gap-1.5 font-bold text-emerald-600"><span className="w-2 h-2 rounded-full bg-emerald-500" /> Active</span></div>
+                      <div><span className="text-[10px] text-gray-400 font-bold block">Established</span><span className="text-gray-900 font-bold">01 Jan 2020</span></div>
+                      <div><span className="text-[10px] text-gray-400 font-bold block">Currency</span><span className="text-gray-900 font-bold">AUD - Australian Dollar</span></div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Date Filters */}
+                <div className="xl:col-span-1 bg-white rounded-2xl border border-gray-150 p-5 shadow-xs space-y-3">
+                  <div className="flex items-center gap-2 p-2 border border-gray-200 rounded-xl text-xs font-bold text-gray-700 cursor-pointer hover:bg-gray-50">
+                    <span>📅</span>
+                    <span>01 May 2025 – 31 May 2025</span>
+                  </div>
+                  <div className="flex gap-2">
+                    <select className="flex-1 px-3 py-2 border border-gray-200 bg-white rounded-xl text-xs text-gray-600 focus:outline-none cursor-pointer font-semibold">
+                      <option>Custom Range</option>
+                      <option>This Month</option>
+                      <option>Last Month</option>
+                      <option>Last 3 Months</option>
+                      <option>This Year</option>
+                    </select>
+                    <button className="px-3 py-2 border border-gray-200 bg-white hover:bg-gray-50 rounded-xl text-xs font-bold text-gray-600 flex items-center gap-1.5 cursor-pointer shadow-3xs">
+                      <Filter size={12} /> Filters
+                    </button>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-gray-400 font-bold block mb-1">Compare with</span>
+                    <select className="w-full px-3 py-2 border border-gray-200 bg-white rounded-xl text-xs text-gray-655 focus:outline-none cursor-pointer font-semibold">
+                      <option>Previous Month (01 Apr – 30 Apr 2025)</option>
+                      <option>Same Month Last Year</option>
+                      <option>Previous Quarter</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              {/* Six KPI Cards */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                {[
+                  { title: 'TOTAL REVENUE', val: '$1,245,780', change: '+12.6%', vs: 'vs Apr 2025: $1,106,320', icon: '💰', isUp: true },
+                  { title: 'GROSS PROFIT', val: '$342,660', change: '+18.3%', vs: 'Margin: 27.5%', icon: '📈', isUp: true },
+                  { title: 'ACTIVE LOADS', val: '32', change: '+5.0%', vs: 'vs Apr 2025: 30', icon: '🚛', isUp: true },
+                  { title: 'COMPLETED LOADS', val: '158', change: '+9.7%', vs: 'vs Apr 2025: 144', icon: '✅', isUp: true },
+                  { title: 'ON-TIME DELIVERY', val: '96.3%', change: '+3.1%', vs: 'vs Apr 2025: 93.2%', icon: '⏱️', isUp: true },
+                  { title: 'CUSTOMER SATISFACTION', val: '4.6 / 5', change: '+0.2', vs: 'vs Apr 2025: 4.4 / 5', icon: '⭐', isUp: true }
+                ].map((k, i) => (
+                  <div key={i} className="bg-white rounded-xl border border-gray-150 p-4 shadow-xs flex flex-col justify-between min-h-[110px]">
+                    <div>
+                      <div className="flex items-center gap-1.5 mb-1">
+                        <span className="text-base">{k.icon}</span>
+                        <span className="text-[9px] font-black text-gray-400 uppercase tracking-wider">{k.title}</span>
+                      </div>
+                      <strong className="text-lg font-black text-gray-900 block leading-none">{k.val}</strong>
+                    </div>
+                    <div className="mt-2 pt-2 border-t border-gray-50">
+                      <div className="flex items-center gap-1 text-[10px] font-bold text-emerald-600">
+                        <span>{k.change}</span><span>▲</span>
+                      </div>
+                      <span className="text-[9px] text-gray-400 font-bold block mt-0.5">{k.vs}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Main 4-Column Layout Grid */}
+              <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
+
+                {/* ROW 1: Chart (2 cols) + Scorecard (1 col) + Operational Snapshot (1 col) */}
+                
+                {/* 1. Revenue & Profit Trend Chart (2 columns) */}
+                <div className="lg:col-span-2 bg-white rounded-2xl border border-gray-150 p-6 shadow-xs h-full">
+                  <div className="flex justify-between items-center mb-4 pb-3 border-b border-gray-100">
+                    <div>
+                      <h4 className="text-[10px] font-black uppercase tracking-wider text-gray-700">REVENUE & PROFIT TREND</h4>
+                      <div className="flex gap-4 mt-2 text-[10px] font-bold">
+                        <span className="flex items-center gap-1.5"><span className="w-4 h-1.5 bg-[#4F46E5] rounded inline-block" /> Revenue (AUD)</span>
+                        <span className="flex items-center gap-1.5"><span className="w-4 h-1.5 bg-[#10B981] rounded inline-block" /> Profit (AUD)</span>
+                      </div>
+                    </div>
+                    <a href="#" onClick={e => e.preventDefault()} className="text-[10px] font-bold text-[#4F46E5] hover:underline">View Full Report ➔</a>
+                  </div>
+                  <div className="relative h-[288px] w-full flex items-center">
+                    <svg viewBox="0 0 600 160" className="w-full h-full font-bold">
+                      {[10, 38, 66, 94, 122, 150].map((y, i) => <line key={i} x1="45" y1={y} x2="585" y2={y} stroke="#F1F5F9" strokeWidth="1" />)}
+                      {['$1.5M', '$1.2M', '$900K', '$600K', '$300K', '$0'].map((label, i) => (
+                        <text key={i} x="40" y={14 + i * 28} fontSize="9" fill="#94A3B8" textAnchor="end">{label}</text>
+                      ))}
+                      {/* Revenue line */}
+                      <polyline fill="none" stroke="#4F46E5" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" points="60,118 145,102 230,92 315,82 400,77 485,67 570,57" />
+                      {/* Profit line */}
+                      <polyline fill="none" stroke="#10B981" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" points="60,138 145,133 230,128 315,123 400,120 485,116 570,112" />
+                      {/* X-axis labels */}
+                      {['Dec 2024', 'Jan 2025', 'Feb 2025', 'Mar 2025', 'Apr 2025', 'May 2025'].map((label, i) => (
+                        <text key={i} x={60 + i * 102} y={158} fontSize="8" fill="#94A3B8" textAnchor="middle">{label}</text>
+                      ))}
+                      {/* Data point dots - Revenue */}
+                      {[[60,118],[145,102],[230,92],[315,82],[400,77],[485,67],[570,57]].map(([x,y],i) => (
+                        <circle key={i} cx={x} cy={y} r="3" fill="#4F46E5" />
+                      ))}
+                    </svg>
+                  </div>
+                </div>
+
+                {/* 2. Performance KPI Scorecard (1 column) */}
+                <div className="lg:col-span-1 bg-white rounded-2xl border border-gray-150 p-5 shadow-xs">
+                  <div className="flex justify-between items-center mb-4">
+                    <h4 className="text-[10px] font-black uppercase tracking-wider text-gray-700">PERFORMANCE KPI SCORECARD</h4>
+                    <a href="#" onClick={e => e.preventDefault()} className="text-[10px] font-bold text-[#4F46E5] hover:underline">View All ➔</a>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse text-[10px]">
                       <thead>
-                        <tr className="border-b border-gray-100 font-medium text-gray-400 uppercase tracking-wider">
-                          <th className="py-2.5 px-3">Load</th>
-                          <th className="py-2.5 px-3">Status</th>
-                          <th className="py-2.5 px-3">Driver</th>
-                          <th className="py-2.5 px-3">ETA</th>
+                        <tr className="border-b border-gray-100 text-gray-400 font-bold uppercase tracking-wider">
+                          <th className="pb-2">KPI</th>
+                          <th className="pb-2 text-right">This Month</th>
+                          <th className="pb-2 text-right">VS Apr</th>
+                          <th className="pb-2 text-right">Target</th>
+                          <th className="pb-2 text-center">Status</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-gray-50 text-xs">
-                        <tr>
-                          <td className="py-3 px-3">
-                            <strong className="text-gray-900 font-semibold block">SHP-9042</strong>
-                            <span className="text-[10px] text-gray-400 block mt-0.5">Acme Corp</span>
-                          </td>
-                          <td className="py-3 px-3"><span className="px-2 py-0.5 rounded text-[9px] font-bold bg-blue-50 text-blue-600 border border-blue-200">IN TRANSIT</span></td>
-                          <td className="py-3 px-3 font-semibold text-gray-700">Jack Taylor</td>
-                          <td className="py-3 px-3 font-semibold text-gray-600">14:30</td>
-                        </tr>
-                        <tr>
-                          <td className="py-3 px-3">
-                            <strong className="text-gray-900 font-semibold block">SHP-9055</strong>
-                            <span className="text-[10px] text-gray-400 block mt-0.5">Acme Freight</span>
-                          </td>
-                          <td className="py-3 px-3"><span className="px-2 py-0.5 rounded text-[9px] font-bold bg-amber-50 text-amber-600 border border-amber-200">UNASSIGNED</span></td>
-                          <td className="py-3 px-3 text-gray-400">—</td>
-                          <td className="py-3 px-3 text-gray-400">—</td>
-                        </tr>
-                        <tr>
-                          <td className="py-3 px-3">
-                            <strong className="text-gray-900 font-semibold block">SHP-9039</strong>
-                            <span className="text-[10px] text-gray-400 block mt-0.5">Global Traders</span>
-                          </td>
-                          <td className="py-3 px-3"><span className="px-2 py-0.5 rounded text-[9px] font-bold bg-emerald-50 text-emerald-600 border border-emerald-200">RECEIVED</span></td>
-                          <td className="py-3 px-3 font-semibold text-gray-700">Liam Smith</td>
-                          <td className="py-3 px-3 font-semibold text-gray-600">Done</td>
-                        </tr>
-                        <tr>
-                          <td className="py-3 px-3">
-                            <strong className="text-gray-900 font-semibold block">SHP-9041</strong>
-                            <span className="text-[10px] text-gray-400 block mt-0.5">Tech Solutions</span>
-                          </td>
-                          <td className="py-3 px-3"><span className="px-2 py-0.5 rounded text-[9px] font-bold bg-red-50 text-red-600 border border-red-200">ISSUE</span></td>
-                          <td className="py-3 px-3 font-semibold text-gray-700">Lucas Jones</td>
-                          <td className="py-3 px-3 font-semibold text-gray-600">Delayed</td>
-                        </tr>
+                      <tbody className="divide-y divide-gray-50">
+                        {[
+                          { kpi: 'On-Time Delivery', month: '96.3%', vs: '+3.3%', target: '≥ 95%', status: 'Excellent' },
+                          { kpi: 'Load Completion Rate', month: '98.1%', vs: '+1.6%', target: '≥ 97%', status: 'Excellent' },
+                          { kpi: 'Customer Satisfaction', month: '4.6 / 5', vs: '+0.2', target: '≥ 4.5', status: 'Excellent' },
+                          { kpi: 'Staff Attendance', month: '92.4%', vs: '+2.6%', target: '≥ 90%', status: 'Good' },
+                          { kpi: 'Vehicle Utilisation', month: '78.5%', vs: '+1.5%', target: '≥ 75%', status: 'Good' },
+                          { kpi: 'Trailer Utilisation', month: '72.3%', vs: '+3.7%', target: '≥ 70%', status: 'Good' },
+                          { kpi: 'Asset Utilisation', month: '68.2%', vs: '+4.2%', target: '≥ 65%', status: 'Good' },
+                          { kpi: 'Safety Incidents', month: '2', vs: '↓ 1', target: '≤ 3', status: 'Good' },
+                          { kpi: 'Payroll as % of Revenue', month: '18.6%', vs: '+0.9%', target: '≤ 20%', status: 'Good' },
+                        ].map((row, i) => (
+                          <tr key={i} className="hover:bg-gray-50 transition-colors">
+                            <td className="py-2.5 font-semibold text-gray-800">{row.kpi}</td>
+                            <td className="py-2.5 text-right font-bold text-gray-900">{row.month}</td>
+                            <td className="py-2.5 text-right font-bold text-emerald-600">{row.vs}</td>
+                            <td className="py-2.5 text-right text-gray-500">{row.target}</td>
+                            <td className="py-2.5 text-center">
+                              <span className={ "px-1.5 py-0.5 rounded text-[9px] font-black " + (row.status === 'Excellent' ? 'bg-emerald-50 text-emerald-600' : 'bg-blue-50 text-blue-600') }>{row.status}</span>
+                            </td>
+                          </tr>
+                        ))}
                       </tbody>
                     </table>
                   </div>
                 </div>
-              </>
-            )}
 
-            {/* Tab 2: Roster / Authority details */}
-            {cockpitTab.startsWith('Authority') && (
-              <div className="bg-white rounded-2xl border border-gray-150 p-6 shadow-xs">
-                <div className="flex justify-between items-center mb-5">
-                  <h4 className="text-xs font-black uppercase tracking-wider text-gray-800">Complete Branch Authority</h4>
-                  <button
-                    onClick={() => setShowAddStaffInline(!showAddStaffInline)}
-                    className="text-xs font-bold text-yellow-600 hover:underline cursor-pointer"
-                  >
-                    {showAddStaffInline ? 'Cancel' : '+ Add New Staff Member'}
-                  </button>
-                </div>
-
-                {showAddStaffInline && (
-                  <form onSubmit={handleAddStaffSubmit} className="bg-gray-50 p-4 rounded-xl mb-5 space-y-3 border border-gray-100">
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-[9px] font-bold text-gray-400 uppercase tracking-widest mb-1">Staff Member Name</label>
-                        <input
-                          type="text" required placeholder="e.g. John Doe"
-                          value={newStaffName} onChange={(e) => setNewStaffName(e.target.value)}
-                          className="w-full px-3 py-1.5 border border-gray-200 rounded-lg text-xs bg-white focus:outline-none focus:ring-1 focus:ring-yellow-400"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[9px] font-bold text-gray-400 uppercase tracking-widest mb-1">Company Role</label>
-                        <select
-                          value={newStaffRole} onChange={(e) => setNewStaffRole(e.target.value)}
-                          className="w-full px-3 py-1.5 border border-gray-200 rounded-lg text-xs bg-white focus:outline-none"
-                        >
-                          <option>Dispatcher</option>
-                          <option>Branch Manager</option>
-                          <option>Accounts Officer</option>
-                          <option>Operations Auditor</option>
-                        </select>
-                      </div>
-                    </div>
-                    <button
-                      type="submit"
-                      style={{ color: '#000000', backgroundColor: '#facc15' }}
-                      className="w-full font-black text-xs py-2 rounded-lg hover:bg-yellow-500 cursor-pointer"
-                    >
-                      ADD TO ROSTER
-                    </button>
-                  </form>
-                )}
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {roster.map(staff => (
-                    <div key={staff.name} className="flex justify-between items-center p-3 border border-gray-100 rounded-xl">
-                      <div className="flex items-center gap-3">
-                        <div
-                          style={{ color: '#ffffff', backgroundColor: '#141414' }}
-                          className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-black"
-                        >
-                          {staff.init}
-                        </div>
-                        <div>
-                          <span className="text-xs font-bold text-gray-900 block">{staff.name}</span>
-                          <span className="text-[10px] text-gray-400 block mt-0.5">{staff.role}</span>
-                        </div>
-                      </div>
-                      <span className="px-2 py-0.5 text-[8px] font-black text-emerald-600 bg-emerald-50 border border-emerald-200 rounded">ACTIVE</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Tab 3: Drivers list */}
-            {cockpitTab.startsWith('Drivers') && (
-              <div className="bg-white rounded-2xl border border-gray-150 p-6 shadow-xs">
-                <h4 className="text-xs font-black uppercase tracking-wider text-gray-800 mb-4">Assigned Drivers</h4>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {[
-                    { name: 'Jack Taylor', license: 'MC Heavy Double', phone: '+61 400 111 222', state: 'In Transit' },
-                    { name: 'Liam Smith', license: 'HC Heavy Rigid', phone: '+61 400 222 333', state: 'At Depot' },
-                    { name: 'Lucas Jones', license: 'MC Heavy Double', phone: '+61 400 333 444', state: 'Rest Period' },
-                    { name: 'Sarah Connor', license: 'HR Heavy Vehicle', phone: '+61 400 444 555', state: 'At Depot' }
-                  ].map(drv => (
-                    <div key={drv.name} className="p-4 border border-gray-100 rounded-xl text-xs space-y-1">
-                      <div className="flex justify-between items-center mb-1">
-                        <span className="font-extrabold text-gray-900">{drv.name}</span>
-                        <span className={`px-2 py-0.5 rounded text-[8px] font-bold ${drv.state === 'In Transit' ? 'bg-blue-50 text-blue-600 border border-blue-200' :
-                          drv.state === 'Rest Period' ? 'bg-amber-50 text-amber-600 border border-amber-200' :
-                            'bg-emerald-50 text-emerald-600 border border-emerald-200'
-                          }`}>{drv.state}</span>
-                      </div>
-                      <div className="text-[10px] text-gray-400">Class: {drv.license}</div>
-                      <div className="text-[10px] text-gray-500">Phone: {drv.phone}</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Tab 4: Fleet list */}
-            {cockpitTab.startsWith('Fleet') && (
-              <div className="bg-white rounded-2xl border border-gray-150 p-6 shadow-xs">
-                <h4 className="text-xs font-black uppercase tracking-wider text-gray-800 mb-4">Assigned Fleet Vehicles</h4>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {[
-                    { name: '2022 Toyota Camry', plate: 'ABC 123', status: 'IN DEPOT', type: 'Sedan' },
-                    { name: '2023 Honda CR-V', plate: 'XYZ 987', status: 'IN TRANSIT', type: 'SUV' },
-                    { name: '2024 Tesla Model S', plate: 'EV 0001', status: 'DELIVERED', type: 'Electric Sedan' },
-                    { name: '2021 Ford Ranger', plate: 'TRK 444', status: 'AWAITING LOAD', type: 'Ute' },
-                    { name: '2022 Nissan X-Trail', plate: 'NIS 202', status: 'IN DEPOT', type: 'SUV' }
-                  ].map(v => (
-                    <div key={v.plate} className="p-4 border border-gray-100 rounded-xl text-xs space-y-1">
-                      <div className="flex justify-between items-center mb-1">
-                        <span className="font-extrabold text-gray-900">{v.name}</span>
-                        <span className={`px-2 py-0.5 rounded text-[8px] font-bold ${v.status === 'IN TRANSIT' ? 'bg-blue-50 text-blue-600' :
-                          v.status === 'DELIVERED' ? 'bg-emerald-50 text-emerald-600' :
-                            v.status === 'AWAITING LOAD' ? 'bg-amber-50 text-amber-600' :
-                              'bg-gray-100 text-gray-600'
-                          }`}>{v.status}</span>
-                      </div>
-                      <div className="text-[10px] text-gray-400">Plate: {v.plate} &nbsp;·&nbsp; Body: {v.type}</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Tab 5: Recent Jobs list */}
-            {cockpitTab.startsWith('Recent Jobs') && (
-              <div className="bg-white rounded-2xl border border-gray-150 p-6 shadow-xs">
-                <h4 className="text-xs font-black uppercase tracking-wider text-gray-800 mb-4">Cargo Log Book</h4>
-                <div className="space-y-4">
-                  {[
-                    { load: 'SHP-9042', client: 'Acme Corp', route: 'Sydney Central ➔ Brisbane Port', cargo: 'Automotive Parts (1.5 tons)' },
-                    { load: 'SHP-9055', client: 'Acme Freight', route: 'Melbourne Depot ➔ Sydney Central', cargo: 'Retail Stock (800 kg)' },
-                    { load: 'SHP-9039', client: 'Global Traders', route: 'Brisbane Port ➔ Melbourne Depot', cargo: 'Electronics (2.1 tons)' }
-                  ].map(job => (
-                    <div key={job.load} className="p-3 border border-gray-100 rounded-xl text-xs">
-                      <div className="flex justify-between font-extrabold text-gray-950 mb-1">
-                        <span>{job.load}</span>
-                        <span className="text-gray-400 font-medium text-[10px]">{job.client}</span>
-                      </div>
-                      <div className="text-gray-600 font-medium text-[11px]">{job.route}</div>
-                      <div className="text-gray-400 text-[10px] mt-1">Cargo: {job.cargo}</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Right column: Operations Control and Authority list */}
-          <div className="space-y-6">
-            {/* Operations Control Panel */}
-            <div
-              style={{ backgroundColor: '#0B0B0B' }}
-              className="rounded-2xl p-5 border border-white/5 shadow-md text-left"
-            >
-              <div className="flex items-center gap-2 mb-6" style={{ color: '#facc15' }}>
-                <Settings size={15} className="animate-spin-slow" />
-                <h4 className="text-[10px] font-black uppercase tracking-wider">Operations Control</h4>
-              </div>
-
-              <div className="space-y-3">
-                <button
-                  onClick={() => setBranchOnline(!branchOnline)}
-                  style={{
-                    color: branchOnline ? '#f87171' : '#34d399',
-                    backgroundColor: branchOnline ? 'rgba(239, 68, 68, 0.05)' : 'rgba(52, 211, 153, 0.05)',
-                    borderColor: branchOnline ? 'rgba(239, 68, 68, 0.3)' : 'rgba(52, 211, 153, 0.3)'
-                  }}
-                  className="w-full py-2.5 rounded-xl text-xs font-black border cursor-pointer transition-all flex items-center justify-center gap-2 tracking-wider"
-                >
-                  <Power size={13} /> {branchOnline ? 'FORCE OFFLINE' : 'FORCE ONLINE'}
-                </button>
-                <button
-                  onClick={() => setCockpitTab(`Authority (${roster.length})`)}
-                  style={{ color: '#ffffff', backgroundColor: 'rgba(255, 255, 255, 0.05)', borderColor: 'rgba(255, 255, 255, 0.1)' }}
-                  className="w-full py-2.5 rounded-xl text-xs font-black border hover:bg-white/10 cursor-pointer transition-all flex items-center justify-center gap-2 tracking-wider"
-                >
-                  <Shield size={13} /> VIEW AUTHORITY ROSTER
-                </button>
-                <button
-                  onClick={() => {
-                    setCockpitTab(`Authority (${roster.length})`);
-                    setShowAddStaffInline(true);
-                  }}
-                  style={{ color: '#facc15', backgroundColor: 'rgba(250, 204, 21, 0.05)', borderColor: 'rgba(250, 204, 21, 0.2)' }}
-                  className="w-full py-2.5 rounded-xl text-xs font-black border hover:bg-yellow-400/10 cursor-pointer transition-all flex items-center justify-center gap-2 tracking-wider"
-                >
-                  <UserPlus size={13} /> ADD STAFF TO BRANCH
-                </button>
-              </div>
-            </div>
-
-            {/* Authority List (Sticky Roster Sidebar) */}
-            <div className="bg-white rounded-2xl border border-gray-150 p-5 shadow-xs">
-              <div className="flex justify-between items-center mb-4">
-                <h4 className="text-xs font-black uppercase tracking-wider text-gray-800">Authority</h4>
-                <button
-                  onClick={() => setCockpitTab(`Authority (${roster.length})`)}
-                  className="text-[9px] text-gray-400 hover:text-yellow-600 font-extrabold uppercase"
-                >
-                  Details
-                </button>
-              </div>
-              <div className="space-y-4">
-                {roster.slice(0, 4).map(staff => (
-                  <div key={staff.name} className="flex justify-between items-center">
-                    <div className="flex items-center gap-3">
-                      <div
-                        style={{ color: '#ffffff', backgroundColor: '#141414' }}
-                        className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-black"
-                      >
-                        {staff.init}
-                      </div>
-                      <div>
-                        <span className="text-xs font-bold text-gray-900 block">{staff.name}</span>
-                        <span className="text-[10px] text-gray-400 block mt-0.5">{staff.role}</span>
-                      </div>
-                    </div>
-                    <span className="px-2 py-0.5 text-[8px] font-black text-emerald-600 bg-emerald-50 border border-emerald-200 rounded">ACTIVE</span>
+                {/* 3. Operational Snapshot (1 column) */}
+                <div className="lg:col-span-1 bg-white rounded-2xl border border-gray-150 p-5 shadow-xs h-full">
+                  <div className="flex justify-between items-center mb-4">
+                    <h4 className="text-[10px] font-black uppercase tracking-wider text-gray-700">OPERATIONAL SNAPSHOT</h4>
+                    <a href="#" onClick={e => e.preventDefault()} className="text-[10px] font-bold text-[#4F46E5] hover:underline">View All ➔</a>
                   </div>
-                ))}
+                  <div className="space-y-[10px] text-[11px] font-semibold">
+                    {[
+                      { label: 'Total Staff', val: '18', change: 'vs Apr 2025: 17', up: true, icon: '👥' },
+                      { label: 'Staff On Leave', val: '2', change: 'vs Apr 2025: 1', up: false, icon: '🏖️' },
+                      { label: 'Total Vehicles', val: '6', change: 'vs Apr 2025: —', icon: '🚛' },
+                      { label: 'Total Trailers', val: '4', change: 'vs Apr 2025: 4', icon: '🚌' },
+                      { label: 'Total Assets', val: '18', change: 'vs Apr 2025: 17', up: true, icon: '📦' },
+                      { label: 'Utilisation (All Assets)', val: '68.2%', change: 'vs Apr 2025: 64.0%  ▲ 4.2%', up: true, icon: '📊' },
+                      { label: 'Warehouse Capacity', val: '42%', change: 'vs Apr 2025: 38%  ▲ 4%', up: true, icon: '🏭' },
+                    ].map((item, i) => (
+                      <div key={i} className="flex items-center justify-between py-2.5 border-b border-gray-50 last:border-0">
+                        <span className="flex items-center gap-2 text-gray-700"><span>{item.icon}</span>{item.label}</span>
+                        <div className="text-right">
+                          <span className="font-black text-gray-900 block">{item.val}</span>
+                          <span className="text-[9px] text-gray-400 font-medium">{item.change}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* ROW 2: Donut 1 (1 col) + Donut 2 (1 col) + Donut 3 (1 col) + Top Customers (1 col) */}
+
+                {/* 4. Loads Overview (1 column) */}
+                <div className="lg:col-span-1 bg-white rounded-2xl border border-gray-150 p-5 shadow-xs">
+                  <div className="flex justify-between items-center mb-4">
+                    <h4 className="text-[10px] font-black uppercase tracking-wider text-gray-700">LOADS OVERVIEW</h4>
+                    <a href="#" onClick={e => e.preventDefault()} className="text-[10px] font-bold text-[#4F46E5] hover:underline">View Report ➔</a>
+                  </div>
+                  <div className="flex items-center gap-4 justify-center">
+                    <div className="relative w-20 h-20 shrink-0 rounded-full flex items-center justify-center" style={{ background: 'conic-gradient(#10B981 0% 83.2%, #3B82F6 83.2% 99.9%, #F59E0B 99.9% 100%, #EF4444 100%)' }}>
+                      <div className="w-14 h-14 rounded-full bg-white flex flex-col items-center justify-center shadow-xs">
+                        <span className="text-sm font-black text-gray-900 leading-none">190</span>
+                        <span className="text-[7px] text-gray-400 font-bold uppercase mt-0.5">Total</span>
+                      </div>
+                    </div>
+                    <div className="space-y-1 text-[10px] font-semibold">
+                      {[
+                        { label: 'Completed', val: '158', pct: '83.2%', color: '#10B981' },
+                        { label: 'In Transit', val: '32', pct: '16.8%', color: '#3B82F6' },
+                        { label: 'Delayed', val: '2', pct: '1.1%', color: '#F59E0B' },
+                        { label: 'Cancelled', val: '0', pct: '0%', color: '#EF4444' },
+                      ].map((item, i) => (
+                        <div key={i} className="flex items-center justify-between gap-2">
+                          <span className="flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: item.color }} />{item.label}</span>
+                          <span className="font-bold text-gray-800">{item.val}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* 5. Revenue by Service Type (1 column) */}
+                <div className="lg:col-span-1 bg-white rounded-2xl border border-gray-150 p-5 shadow-xs">
+                  <div className="flex justify-between items-center mb-4">
+                    <h4 className="text-[10px] font-black uppercase tracking-wider text-gray-700">REVENUE BY SERVICE TYPE</h4>
+                    <a href="#" onClick={e => e.preventDefault()} className="text-[10px] font-bold text-[#4F46E5] hover:underline">View Report ➔</a>
+                  </div>
+                  <div className="flex items-center gap-4 justify-center">
+                    <div className="relative w-20 h-20 shrink-0 rounded-full flex items-center justify-center" style={{ background: 'conic-gradient(#4F46E5 0% 67%, #3B82F6 67% 82%, #F59E0B 82% 89%, #9CA3AF 89% 100%)' }}>
+                      <div className="w-14 h-14 rounded-full bg-white flex flex-col items-center justify-center shadow-xs">
+                        <span className="text-sm font-black text-gray-900 leading-none">$1.25M</span>
+                        <span className="text-[7px] text-gray-400 font-bold uppercase mt-0.5">Total</span>
+                      </div>
+                    </div>
+                    <div className="space-y-1 text-[10px] font-semibold">
+                      {[
+                        { label: 'Car Carrying', val: '$823,540', color: '#4F46E5' },
+                        { label: 'General Freight', val: '$198,520', color: '#3B82F6' },
+                        { label: 'Dangerous Goods', val: '$87,950', color: '#F59E0B' },
+                        { label: 'Other', val: '$44,670', color: '#9CA3AF' },
+                      ].map((item, i) => (
+                        <div key={i} className="flex items-center justify-between gap-2">
+                          <span className="flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: item.color }} />{item.label}</span>
+                          <span className="font-bold text-gray-800 text-[9px]">{item.val}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* 6. Expense Breakdown (1 column) */}
+                <div className="lg:col-span-1 bg-white rounded-2xl border border-gray-150 p-5 shadow-xs">
+                  <div className="flex justify-between items-center mb-4">
+                    <h4 className="text-[10px] font-black uppercase tracking-wider text-gray-700">EXPENSE BREAKDOWN</h4>
+                    <a href="#" onClick={e => e.preventDefault()} className="text-[10px] font-bold text-[#4F46E5] hover:underline">View Report ➔</a>
+                  </div>
+                  <div className="flex items-center gap-4 justify-center">
+                    <div className="relative w-20 h-20 shrink-0 rounded-full flex items-center justify-center" style={{ background: 'conic-gradient(#4F46E5 0% 24.9%, #EF4444 24.9% 47.9%, #F59E0B 47.9% 67.3%, #9CA3AF 67.3% 100%)' }}>
+                      <div className="w-14 h-14 rounded-full bg-white flex flex-col items-center justify-center shadow-xs">
+                        <span className="text-sm font-black text-gray-900 leading-none">$903K</span>
+                        <span className="text-[7px] text-gray-400 font-bold uppercase mt-0.5">Total</span>
+                      </div>
+                    </div>
+                    <div className="space-y-1 text-[10px] font-semibold">
+                      {[
+                        { label: 'Payroll Costs', val: '$224,650', color: '#4F46E5' },
+                        { label: 'Fuel Costs', val: '$198,320', color: '#EF4444' },
+                        { label: 'Maintenance', val: '$115,760', color: '#F59E0B' },
+                        { label: 'Other Operating', val: '$364,270', color: '#9CA3AF' },
+                      ].map((item, i) => (
+                        <div key={i} className="flex items-center justify-between gap-2">
+                          <span className="flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: item.color }} />{item.label}</span>
+                          <span className="font-bold text-gray-800 text-[9px]">{item.val}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* 7. Top Customers by Revenue (1 column) */}
+                <div className="lg:col-span-1 bg-white rounded-2xl border border-gray-150 p-5 shadow-xs">
+                  <div className="flex justify-between items-center mb-4">
+                    <h4 className="text-[10px] font-black uppercase tracking-wider text-gray-700">TOP CUSTOMERS BY REVENUE</h4>
+                    <a href="#" onClick={e => e.preventDefault()} className="text-[10px] font-bold text-[#4F46E5] hover:underline">View Report ➔</a>
+                  </div>
+                  <div className="space-y-[10px] text-[11px]">
+                    {[
+                      { rank: 1, name: 'ABC Car Logistics', revenue: '$342,450', pct: '27.5%' },
+                      { rank: 2, name: 'QuickMove Transport', revenue: '$219,760', pct: '17.6%' },
+                      { rank: 3, name: 'National Auto Group', revenue: '$176,890', pct: '14.2%' },
+                      { rank: 4, name: 'Direct Freight Services', revenue: '$135,430', pct: '10.9%' },
+                      { rank: 5, name: 'Others', revenue: '$372,250', pct: '29.8%' },
+                    ].map((c, i) => (
+                      <div key={i} className="flex items-center gap-3">
+                        <span className="w-5 h-5 rounded-full bg-gray-100 text-gray-500 flex items-center justify-center text-[9px] font-black flex-shrink-0">{c.rank}</span>
+                        <span className="flex-1 font-semibold text-gray-800">{c.name}</span>
+                        <span className="font-black text-gray-900">{c.revenue}</span>
+                        <span className="text-[9px] text-gray-400 font-bold w-10 text-right">{c.pct}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* ROW 3: Developer Notes (3 cols) + AI Insights (1 col) */}
+                
+                {/* 8. Developer Notes Section (3 columns) */}
+                <div className="lg:col-span-3">
+                  <div className="bg-[#FAF5FF] rounded-2xl border border-purple-100 p-6 shadow-xs text-xs mt-6">
+                <div className="flex items-center gap-2 mb-6 text-purple-900">
+                  <span className="text-lg">💻</span>
+                  <h4 className="text-[11px] font-black uppercase tracking-wider">DEVELOPER NOTES – BRANCH PERFORMANCE DASHBOARD</h4>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-5 gap-6 text-left">
+                  <div>
+                    <h5 className="font-black text-purple-950 mb-2 uppercase tracking-wide">1. PURPOSE</h5>
+                    <ul className="space-y-1.5 text-purple-900 list-disc pl-4 font-medium">
+                      <li>Provide real-time branch performance overview.</li>
+                      <li>Help managers make data-driven decisions.</li>
+                      <li>Track KPIs, trends and operational efficiency.</li>
+                    </ul>
+                  </div>
+                  <div>
+                    <h5 className="font-black text-purple-950 mb-2 uppercase tracking-wide">2. KEY FEATURES</h5>
+                    <ul className="space-y-1.5 text-purple-900 list-disc pl-4 font-medium">
+                      <li>KPI scorecards with targets and status.</li>
+                      <li>Interactive charts with drill-down reports.</li>
+                      <li>Compare with previous period or branches.</li>
+                      <li>Export data in PDF / Excel / CSV.</li>
+                    </ul>
+                  </div>
+                  <div>
+                    <h5 className="font-black text-purple-950 mb-2 uppercase tracking-wide">3. AUTOMATION & ALERTS</h5>
+                    <ul className="space-y-1.5 text-purple-900 list-disc pl-4 font-medium">
+                      <li>AI alerts for KPI deviations and trends.</li>
+                      <li>Auto-calculate KPIs from live operational data.</li>
+                      <li>Notify managers for underperforming KPIs.</li>
+                      <li>Suggest actions to improve performance.</li>
+                    </ul>
+                  </div>
+                  <div>
+                    <h5 className="font-black text-purple-950 mb-2 uppercase tracking-wide">4. PERMISSIONS</h5>
+                    <ul className="space-y-1.5 text-purple-900 list-disc pl-4 font-medium">
+                      <li>Super Admin: Full access to all data.</li>
+                      <li>Branch Manager: Own branch data.</li>
+                      <li>Other roles: View only as per permissions.</li>
+                      <li>Export permission controlled.</li>
+                    </ul>
+                  </div>
+                  <div>
+                    <h5 className="font-black text-purple-950 mb-2 uppercase tracking-wide">5. DATA SOURCES</h5>
+                    <ul className="space-y-1.5 text-purple-900 list-disc pl-4 font-medium">
+                      <li>Loads, Finance, Payroll, Assets, Vehicles.</li>
+                      <li>Attendance, Customer Feedback.</li>
+                      <li>Warehouse & Maintenance modules.</li>
+                      <li>Live tracking and telematics (if integrated).</li>
+                    </ul>
+                  </div>
+                </div>
+
+                <div className="flex justify-between items-center mt-6 pt-4 border-t border-purple-100/50 text-[10px] text-purple-400 font-bold tracking-wide">
+                  <span>All times shown in your local time (AEST)</span>
+                  <span className="flex items-center gap-1">
+                    <span>Data auto-refreshes every 5 minutes</span>
+                    <RefreshCw size={10} className="animate-spin" style={{ animationDuration: '6s' }} />
+                  </span>
+                </div>
               </div>
+                </div>
+
+                {/* 9. AI Insights (1 column) */}
+                <div className="lg:col-span-1 bg-white rounded-2xl border border-gray-150 p-5 shadow-xs">
+                  <div className="flex justify-between items-center mb-3">
+                    <h4 className="text-[10px] font-black uppercase tracking-wider text-gray-700 flex items-center gap-1.5">
+                      🤖 AI INSIGHTS <span className="px-1.5 py-0.5 bg-[#4F46E5]/10 text-[#4F46E5] text-[8px] font-black rounded">BETA</span>
+                    </h4>
+                    <a href="#" onClick={e => e.preventDefault()} className="text-[10px] font-bold text-[#4F46E5] hover:underline">View All ➔</a>
+                  </div>
+                  <div className="space-y-2.5">
+                    <div className="flex items-start gap-2.5 p-3 bg-emerald-50 border border-emerald-100 rounded-xl">
+                      <span className="text-emerald-500 text-base flex-shrink-0">✅</span>
+                      <p className="text-[10px] text-emerald-800 font-semibold leading-relaxed">On-time delivery improved by 3.3% this month. Keep monitoring driver scheduling and route planning.</p>
+                    </div>
+                    <div className="flex items-start gap-2.5 p-3 bg-amber-50 border border-amber-100 rounded-xl">
+                      <span className="text-amber-500 text-base flex-shrink-0">⚠️</span>
+                      <p className="text-[10px] text-amber-800 font-semibold leading-relaxed">Vehicle utilisation dropped slightly. Consider reallocating assets to increase usage.</p>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+
             </div>
-          </div>
-        </div>
+          );
+        })()}
+
+        {/* Developer Notes Section */}
+        {(() => {
+          if (cockpitTab === 'Staff & Permissions') {
+            return (
+              <div className="bg-[#FAF5FF] rounded-2xl border border-purple-100 p-6 shadow-xs text-xs mt-6">
+                <div className="flex items-center gap-2 mb-6 text-purple-900">
+                  <span className="text-lg">💻</span>
+                  <h4 className="text-[11px] font-black uppercase tracking-wider">DEVELOPER NOTES – BRANCH STAFF & PERMISSIONS</h4>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-5 gap-6 text-left">
+                  <div>
+                    <h5 className="font-black text-purple-950 mb-2 uppercase tracking-wide">1. PURPOSE</h5>
+                    <ul className="space-y-1.5 text-purple-900 list-disc pl-4 font-medium">
+                      <li>Manage all branch staff, roles and permissions.</li>
+                      <li>Configure pay types, rates and time tracking.</li>
+                      <li>Control access to modules and actions.</li>
+                      <li>Maintain staff information and status.</li>
+                    </ul>
+                  </div>
+                  <div>
+                    <h5 className="font-black text-purple-950 mb-2 uppercase tracking-wide">2. KEY FEATURES</h5>
+                    <ul className="space-y-1.5 text-purple-900 list-disc pl-4 font-medium">
+                      <li>Staff list with role, department and status.</li>
+                      <li>Time & Pay: pay type, rate and current status.</li>
+                      <li>Permissions count (assigned vs total).</li>
+                      <li>Invite staff, manage roles and permissions.</li>
+                    </ul>
+                  </div>
+                  <div>
+                    <h5 className="font-black text-purple-950 mb-2 uppercase tracking-wide">3. TIME TRACKING INTEGRATION</h5>
+                    <ul className="space-y-1.5 text-purple-900 list-disc pl-4 font-medium">
+                      <li>Staff can clock In/Out via web, mobile, QR or NFC.</li>
+                      <li>Breaks (Start/End) with duration tracking.</li>
+                      <li>GPS location captured on clock actions.</li>
+                      <li>Geofence validation for branch locations.</li>
+                    </ul>
+                  </div>
+                  <div>
+                    <h5 className="font-black text-purple-950 mb-2 uppercase tracking-wide">4. PAYROLL & WAGES</h5>
+                    <ul className="space-y-1.5 text-purple-900 list-disc pl-4 font-medium">
+                      <li>Supports Hourly, Salary, Daily, Per Load, Per KM.</li>
+                      <li>Overtime, weekend and public holiday rules.</li>
+                      <li>Timesheets feed into payroll for wage calc.</li>
+                      <li>Export timesheets and payroll data.</li>
+                    </ul>
+                  </div>
+                  <div>
+                    <h5 className="font-black text-purple-950 mb-2 uppercase tracking-wide">5. PERMISSIONS</h5>
+                    <ul className="space-y-1.5 text-purple-900 list-disc pl-4 font-medium">
+                      <li>Super Admin / Admin: Full access.</li>
+                      <li>Branch Admin: Manage staff & roles.</li>
+                      <li>Managers: View team and timesheets.</li>
+                      <li>Users: View own profile and timesheets.</li>
+                    </ul>
+                  </div>
+                </div>
+
+                <div className="flex justify-between items-center mt-6 pt-4 border-t border-purple-100/50 text-[10px] text-purple-400 font-bold tracking-wide">
+                  <span>All times shown in your local time (AEST)</span>
+                  <span className="flex items-center gap-1">
+                    <span>Data auto-refreshes every 5 minutes</span>
+                    <RefreshCw size={10} className="animate-spin" style={{ animationDuration: '6s' }} />
+                  </span>
+                </div>
+              </div>
+            );
+          } else if (cockpitTab === 'Time Attendance & Wages') {
+            return (
+              <div className="bg-[#FAF5FF] rounded-2xl border border-purple-100 p-6 shadow-xs text-xs mt-6">
+                <div className="flex items-center gap-2 mb-6 text-purple-900">
+                  <span className="text-lg">💻</span>
+                  <h4 className="text-[11px] font-black uppercase tracking-wider">DEVELOPER NOTES – BRANCH TIME ATTENDANCE & WAGES</h4>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-5 gap-6 text-left">
+                  <div>
+                    <h5 className="font-black text-purple-950 mb-2 uppercase tracking-wide">1. PURPOSE</h5>
+                    <ul className="space-y-1.5 text-purple-900 list-disc pl-4 font-medium">
+                      <li>Track staff time, breaks, attendance and leave.</li>
+                      <li>Calculate estimated wages automatically.</li>
+                      <li>Generate timesheets for payroll.</li>
+                    </ul>
+                  </div>
+                  <div>
+                    <h5 className="font-black text-purple-950 mb-2 uppercase tracking-wide">2. KEY FEATURES</h5>
+                    <ul className="space-y-1.5 text-purple-900 list-disc pl-4 font-medium">
+                      <li>Clock In/Out via Web, Mobile, QR Code or NFC.</li>
+                      <li>Breaks (Start/End) with duration tracking.</li>
+                      <li>GPS location captured on clock actions.</li>
+                      <li>Leave applications with approval workflow.</li>
+                    </ul>
+                  </div>
+                  <div>
+                    <h5 className="font-black text-purple-950 mb-2 uppercase tracking-wide">3. AUTOMATION & ALERTS</h5>
+                    <ul className="space-y-1.5 text-purple-900 list-disc pl-4 font-medium">
+                      <li>Alert on missed clock in/out or late starts.</li>
+                      <li>Auto calculate overtime, weekend & PH rates.</li>
+                      <li>Notify on leave conflicts or staff shortages.</li>
+                      <li>Timesheet locked after approval.</li>
+                    </ul>
+                  </div>
+                  <div>
+                    <h5 className="font-black text-purple-950 mb-2 uppercase tracking-wide">4. PAYROLL INTEGRATION</h5>
+                    <ul className="space-y-1.5 text-purple-900 list-disc pl-4 font-medium">
+                      <li>Supports Hourly, Salary, Daily, Per Load, Per KM.</li>
+                      <li>Include allowances, penalties & deductions.</li>
+                      <li>Approved timesheets feed into payroll.</li>
+                      <li>Export wages, super & tax data.</li>
+                    </ul>
+                  </div>
+                  <div>
+                    <h5 className="font-black text-purple-950 mb-2 uppercase tracking-wide">5. DATA SOURCES</h5>
+                    <ul className="space-y-1.5 text-purple-900 list-disc pl-4 font-medium">
+                      <li>Staff master data & pay settings.</li>
+                      <li>Time clock logs (Web/Mobile/QR/NFC).</li>
+                      <li>Leave & holiday calendar.</li>
+                      <li>Approved timesheets & pay rates.</li>
+                    </ul>
+                  </div>
+                </div>
+
+                <div className="flex justify-between items-center mt-6 pt-4 border-t border-purple-100/50 text-[10px] text-purple-400 font-bold tracking-wide">
+                  <span>All times shown in your local time (AEST)</span>
+                  <span className="flex items-center gap-1">
+                    <span>Data auto-refreshes every 5 minutes</span>
+                    <RefreshCw size={10} className="animate-spin" style={{ animationDuration: '6s' }} />
+                  </span>
+                </div>
+              </div>
+            );
+          } else if (cockpitTab === 'Assets & Fleet') {
+            return (
+              <div className="bg-[#FAF5FF] rounded-2xl border border-purple-100 p-6 shadow-xs text-xs mt-6">
+                <div className="flex items-center gap-2 mb-6 text-purple-900">
+                  <span className="text-lg">💻</span>
+                  <h4 className="text-[11px] font-black uppercase tracking-wider">DEVELOPER NOTES – BRANCH ASSETS & FLEET ASSIGNMENTS</h4>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-5 gap-6 text-left">
+                  <div>
+                    <h5 className="font-black text-purple-950 mb-2 uppercase tracking-wide">1. PURPOSE</h5>
+                    <ul className="space-y-1.5 text-purple-900 list-disc pl-4 font-medium">
+                      <li>View all vehicles and assets assigned to the branch.</li>
+                      <li>Manage assignments, transfers and availability.</li>
+                      <li>Monitor maintenance, compliance and condition.</li>
+                    </ul>
+                  </div>
+                  <div>
+                    <h5 className="font-black text-purple-950 mb-2 uppercase tracking-wide">2. KEY FEATURES</h5>
+                    <ul className="space-y-1.5 text-purple-900 list-disc pl-4 font-medium">
+                      <li>Assign existing vehicles or assets to branch.</li>
+                      <li>Transfer between branches with reason.</li>
+                      <li>Assignment history with audit trail.</li>
+                      <li>Filter by category, type, status and condition.</li>
+                    </ul>
+                  </div>
+                  <div>
+                    <h5 className="font-black text-purple-950 mb-2 uppercase tracking-wide">3. AI & ALERTS</h5>
+                    <ul className="space-y-1.5 text-purple-900 list-disc pl-4 font-medium">
+                      <li>AI alerts for maintenance, compliance and expiry.</li>
+                      <li>Predict upcoming service and downtime.</li>
+                      <li>Suggest optimal asset allocation.</li>
+                    </ul>
+                  </div>
+                  <div>
+                    <h5 className="font-black text-purple-950 mb-2 uppercase tracking-wide">4. PERMISSIONS</h5>
+                    <ul className="space-y-1.5 text-purple-900 list-disc pl-4 font-medium">
+                      <li>Super Admin / Admin: Full access.</li>
+                      <li>Branch Admin/Manager: Manage assignments.</li>
+                      <li>Dispatch/Operations: View only.</li>
+                      <li>Staff: View assets assigned to them.</li>
+                    </ul>
+                  </div>
+                  <div>
+                    <h5 className="font-black text-purple-950 mb-2 uppercase tracking-wide">5. DATA SOURCES</h5>
+                    <ul className="space-y-1.5 text-purple-900 list-disc pl-4 font-medium">
+                      <li>Vehicles: From Vehicles module.</li>
+                      <li>Assets: From Assets module.</li>
+                      <li>Maintenance: From Maintenance module.</li>
+                      <li>Documents: From Documents module.</li>
+                    </ul>
+                  </div>
+                </div>
+
+                <div className="flex justify-between items-center mt-6 pt-4 border-t border-purple-100/50 text-[10px] text-purple-400 font-bold tracking-wide">
+                  <span>All times shown in your local time (AEST)</span>
+                  <span className="flex items-center gap-1">
+                    <span>Data auto-refreshes every 5 minutes</span>
+                    <RefreshCw size={10} className="animate-spin" style={{ animationDuration: '6s' }} />
+                  </span>
+                </div>
+              </div>
+            );
+          } else if (cockpitTab === 'Performance') {
+            return null;
+          } else {
+            return (
+              <div className="bg-[#FAF5FF] rounded-2xl border border-purple-100 p-6 shadow-xs text-xs mt-6">
+                <div className="flex items-center gap-2 mb-6 text-purple-900">
+                  <span className="text-lg">💻</span>
+                  <h4 className="text-[11px] font-black uppercase tracking-wider">DEVELOPER NOTES – BRANCH DETAILS</h4>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-5 gap-6 text-left font-medium">
+                  <div>
+                    <h5 className="font-black text-purple-950 mb-2 uppercase tracking-wide">1. PURPOSE</h5>
+                    <ul className="space-y-1.5 text-purple-900 list-disc pl-4">
+                      <li>Display comprehensive details for the selected branch.</li>
+                      <li>Allow admins to manage branch settings, contacts, and configurations.</li>
+                    </ul>
+                  </div>
+                  <div>
+                    <h5 className="font-black text-purple-950 mb-2 uppercase tracking-wide">2. KEY FEATURES</h5>
+                    <ul className="space-y-1.5 text-purple-900 list-disc pl-4">
+                      <li>Tab based navigation for organized data.</li>
+                      <li>View and manage branch contacts.</li>
+                      <li>Overview metrics and performance.</li>
+                      <li>Manage operational settings and defaults.</li>
+                    </ul>
+                  </div>
+                  <div>
+                    <h5 className="font-black text-purple-950 mb-2 uppercase tracking-wide">3. AUTOMATION & ALERTS</h5>
+                    <ul className="space-y-1.5 text-purple-900 list-disc pl-4">
+                      <li>Alert if branch inactive for &gt; 90 days.</li>
+                      <li>Notify admin on key performance drops.</li>
+                      <li>Auto-update metrics daily.</li>
+                      <li>Highlight compliance or safety issues.</li>
+                    </ul>
+                  </div>
+                  <div>
+                    <h5 className="font-black text-purple-950 mb-2 uppercase tracking-wide">4. PERMISSIONS</h5>
+                    <ul className="space-y-1.5 text-purple-900 list-disc pl-4">
+                      <li>Super Admin / Admin: Full access.</li>
+                      <li>Branch Admin: Edit branch details, contacts, and settings.</li>
+                      <li>Dispatchers / Users: View only.</li>
+                      <li>Accounts: View financial and performance data.</li>
+                    </ul>
+                  </div>
+                  <div>
+                    <h5 className="font-black text-purple-950 mb-2 uppercase tracking-wide">5. DATA SOURCES</h5>
+                    <ul className="space-y-1.5 text-purple-900 list-disc pl-4">
+                      <li>Branches master data.</li>
+                      <li>Users and roles.</li>
+                      <li>Assets, vehicles, trailers, warehouses.</li>
+                      <li>Loads, performance and activity logs.</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            );
+          }
+        })()}
       </div>
     );
   }
@@ -6386,161 +8738,562 @@ const BranchesDashboardView = () => {
     );
   }
 
-  // Render 3: Main List of Branches
+  // Render 3: Main List of Branches (Redesigned matching image 1)
   return (
     <div className="p-2 sm:p-6 text-left">
+      {/* Breadcrumbs */}
+      <div className="flex items-center gap-1.5 text-xs text-gray-500 mb-4 font-medium">
+        <span>Home</span>
+        <span className="text-gray-300">/</span>
+        <span>Branches</span>
+        <span className="text-gray-300">/</span>
+        <span className="text-gray-900 font-semibold">Branch List</span>
+      </div>
+
       {/* Header */}
-      <div className="flex justify-between items-center mb-8">
-        <div className="flex items-center gap-3">
-          <div className="p-3 bg-gray-100 rounded-xl text-gray-800 shadow-xs">
-            <Store size={24} />
+      <div className="flex justify-between items-start mb-6">
+        <div>
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-black text-gray-900 flex items-center gap-2 tracking-tight">
+              7.1 Branch List
+              <span className="inline-flex items-center justify-center text-blue-600 bg-blue-50 border border-blue-200 rounded-full p-0.5 w-5 h-5 shadow-xs">
+                <Check className="w-3.5 h-3.5 stroke-[3]" />
+              </span>
+            </h1>
           </div>
-          <div>
-            <h1 className="text-2xl font-extrabold text-gray-900 tracking-tight">Branch List</h1>
-            <p className="text-gray-500 text-sm mt-0.5">Manage Depots and delivery centers across your area.</p>
-          </div>
+          <p className="text-gray-500 text-sm mt-1">View and manage all branches across your organisation.</p>
         </div>
         <button
           onClick={() => setShowAddForm(true)}
-          style={{ color: '#ffffff', backgroundColor: '#eab308' }}
-          className="hover:scale-[1.02] active:scale-[0.98] text-gray-900 font-extrabold py-2.5 px-5 rounded-xl transition-all flex items-center gap-2 text-sm cursor-pointer shadow-md hover:shadow-yellow-500/20"
+          className="border border-[#4F46E5] text-[#4F46E5] hover:bg-[#4F46E5]/5 font-extrabold py-2 px-4 rounded-lg transition-all flex items-center gap-1 text-xs cursor-pointer shadow-xs"
         >
-          <Plus size={16} strokeWidth={2.5} />
-          Add New Branch
+          <Plus size={14} className="stroke-[3]" />
+          Add Branch
         </button>
       </div>
 
-      {/* Search and KPI Cards */}
-      <div className="mb-6 flex gap-4 max-w-md relative">
-        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" size={15} />
-        <input
-          type="text"
-          placeholder="Filter branches by name or code..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="pl-9 pr-4 py-2.5 bg-white border border-gray-200 rounded-xl text-xs w-full focus:outline-none focus:ring-1 focus:ring-yellow-400"
-        />
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-5 mb-8">
-        <div className="bg-white p-5 rounded-2xl border border-gray-100 flex justify-between items-center h-24 shadow-xs">
-          <div>
-            <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">System Status</p>
-            <h3 className="text-2xl font-bold text-gray-900 mt-1">98.4%</h3>
-          </div>
-          <div className="p-2.5 rounded-xl bg-emerald-50 text-emerald-500"><Grid size={18} /></div>
-        </div>
-        <div className="bg-white p-5 rounded-2xl border border-gray-100 flex justify-between items-center h-24 shadow-xs">
-          <div>
-            <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Total Staff</p>
-            <h3 className="text-2xl font-bold text-gray-900 mt-1">1,240</h3>
-          </div>
-          <div className="p-2.5 rounded-xl bg-blue-50 text-blue-500"><Users size={18} /></div>
-        </div>
-        <div className="bg-white p-5 rounded-2xl border border-gray-100 flex justify-between items-center h-24 shadow-xs">
-          <div>
-            <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Total Vehicles</p>
-            <h3 className="text-2xl font-bold mt-1" style={{ color: '#d97706' }}>840</h3>
-          </div>
-          <div className="p-2.5 rounded-xl bg-amber-50 text-amber-500"><TruckIcon size={18} /></div>
-        </div>
-        <div className="bg-white p-5 rounded-2xl border border-gray-100 flex justify-between items-center h-24 shadow-xs">
-          <div>
-            <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">System Online</p>
-            <h3 className="text-2xl font-bold text-gray-900 mt-1">99.9%</h3>
-          </div>
-          <div className="p-2.5 rounded-xl bg-indigo-50 text-indigo-500"><Globe size={18} /></div>
-        </div>
-      </div>
-
-      {/* Grid of branch cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {filtered.map((b, index) => {
-          const isHQ = index === 0;
-          const isSecondary = index === 1;
-
-          return (
-            <div
-              key={b.id}
-              className={`bg-white rounded-2xl p-6 flex flex-col justify-between shadow-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-md ${isHQ
-                ? 'border-2 border-yellow-400 shadow-yellow-500/10'
-                : isSecondary
-                  ? 'border-t-[4px] border-yellow-400 border-x border-b border-gray-100 hover:border-yellow-400 hover:shadow-yellow-500/10'
-                  : 'border border-gray-100 hover:border-yellow-400 hover:shadow-yellow-500/10'
-                }`}
-            >
+      {/* Main Grid: Left side Table & Metadata, Right side Widgets */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8 items-start">
+        {/* Left Column (Takes 2/3 width) */}
+        <div className="lg:col-span-2 space-y-6">
+          
+          {/* Metrics Cards Grid */}
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+            {/* Total Branches */}
+            <div className="bg-white p-3 rounded-xl border border-gray-150 shadow-xs flex items-center gap-3">
+              <div className="p-2.5 bg-[#EEF2FF] text-[#4F46E5] rounded-lg flex-shrink-0">
+                <Building size={20} />
+              </div>
               <div>
-                {/* Header tags */}
-                <div className="flex justify-between items-center mb-4">
-                  <div className="flex gap-2">
-                    <span className={`px-2 py-0.5 text-[9px] font-bold rounded tracking-wide ${b.type === 'PRIMARY DEPOT' ? 'bg-[#FEF08A] text-[#713F12]' : 'bg-gray-100 text-gray-800'
-                      }`}>{b.type}</span>
-                    <span className="text-[10px] text-gray-400 font-medium">{b.status}</span>
-                  </div>
-                  <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded">{b.score}</span>
-                </div>
+                <h3 className="text-xl font-black text-gray-900 leading-tight">18</h3>
+                <p className="text-[10px] font-bold text-gray-500">Total Branches</p>
+                <span className="text-[9px] text-gray-400 font-semibold block mt-0.5">Across 2 countries</span>
+              </div>
+            </div>
 
-                {/* Title & Address */}
-                <h3 className={`text-lg font-bold tracking-tight ${isHQ ? 'text-yellow-400' : 'text-gray-900'}`}>{b.name}</h3>
-                <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider mt-1 flex items-center gap-1">
-                  <MapPin size={10} /> {b.address}
-                </p>
+            {/* Active */}
+            <div className="bg-white p-3 rounded-xl border border-gray-150 shadow-xs flex items-center gap-3">
+              <div className="p-2.5 bg-[#ECFDF5] text-[#10B981] rounded-lg flex-shrink-0">
+                <CheckCircle2 size={20} />
+              </div>
+              <div>
+                <h3 className="text-xl font-black text-gray-900 leading-tight">12</h3>
+                <p className="text-[10px] font-bold text-gray-505">Active</p>
+              </div>
+            </div>
 
-                {/* Lead details */}
-                <div className="flex items-center gap-2.5 mt-5 mb-6">
-                  <div
-                    style={{ color: '#ffffff', backgroundColor: '#141414' }}
-                    className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold"
+            {/* Inactive */}
+            <div className="bg-white p-3 rounded-xl border border-gray-150 shadow-xs flex items-center gap-3">
+              <div className="p-2.5 bg-[#F3F4F6] text-[#6B7280] rounded-lg flex-shrink-0">
+                <Clock size={20} />
+              </div>
+              <div>
+                <h3 className="text-xl font-black text-gray-900 leading-tight">2</h3>
+                <p className="text-[10px] font-bold text-gray-505">Inactive</p>
+              </div>
+            </div>
+
+            {/* Pending Setup */}
+            <div className="bg-white p-3 rounded-xl border border-gray-150 shadow-xs flex items-center gap-3">
+              <div className="p-2.5 bg-[#FFFBEB] text-[#F59E0B] rounded-lg flex-shrink-0">
+                <AlertTriangle size={20} />
+              </div>
+              <div>
+                <h3 className="text-xl font-black text-gray-900 leading-tight">2</h3>
+                <p className="text-[10px] font-bold text-gray-505 text-ellipsis overflow-hidden whitespace-nowrap">Pending Setup</p>
+              </div>
+            </div>
+
+            {/* Closed */}
+            <div className="bg-white p-3 rounded-xl border border-gray-150 shadow-xs flex items-center gap-3">
+              <div className="p-2.5 bg-[#FEF2F2] text-[#EF4444] rounded-lg flex-shrink-0">
+                <Shield size={20} />
+              </div>
+              <div>
+                <h3 className="text-xl font-black text-gray-900 leading-tight">2</h3>
+                <p className="text-[10px] font-bold text-gray-505">Closed</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Search & Filters Controls */}
+          <div className="flex flex-wrap items-center justify-between gap-4 py-1">
+            <div className="flex flex-wrap items-center gap-3 flex-1 min-w-[300px]">
+              <div className="relative flex-1 max-w-xs">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={14} />
+                <input
+                  type="text"
+                  placeholder="Search branches..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="pl-8 pr-4 py-2 border border-gray-200 bg-white rounded-lg text-xs w-full focus:outline-none focus:ring-1 focus:ring-[#4F46E5] placeholder-gray-400"
+                />
+              </div>
+              <select 
+                value={selectedCountry}
+                onChange={(e) => {
+                  setSelectedCountry(e.target.value);
+                  setCurrentPage(1);
+                }}
+                className="px-3 py-2 border border-gray-200 bg-white rounded-lg text-xs text-gray-600 focus:outline-none cursor-pointer"
+              >
+                <option value="All Countries">All Countries</option>
+                <option value="Australia">Australia</option>
+                <option value="New Zealand">New Zealand</option>
+              </select>
+              <select 
+                value={selectedStatus}
+                onChange={(e) => {
+                  setSelectedStatus(e.target.value);
+                  setCurrentPage(1);
+                }}
+                className="px-3 py-2 border border-gray-200 bg-white rounded-lg text-xs text-gray-600 focus:outline-none cursor-pointer"
+              >
+                <option value="All Status">All Status</option>
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+                <option value="Pending Setup">Pending Setup</option>
+                <option value="Closed">Closed</option>
+              </select>
+              <button className="flex items-center gap-1.5 px-3 py-2 border border-gray-200 bg-white rounded-lg text-xs text-gray-600 hover:bg-gray-50 transition-colors font-medium">
+                <Filter size={12} />
+                <span>Filters</span>
+              </button>
+            </div>
+            <button 
+              onClick={handleExport}
+              className="p-2 border border-gray-200 bg-white rounded-lg text-gray-500 hover:text-gray-700 hover:bg-gray-50 transition-all shadow-xs cursor-pointer"
+            >
+              <Download size={14} />
+            </button>
+          </div>
+
+          {/* Branches Table Container */}
+          <div className="bg-white rounded-2xl border border-gray-150 p-6 shadow-xs flex flex-col justify-between overflow-hidden">
+            <div>
+              <div className="mb-4">
+                <h4 className="text-xs font-black uppercase tracking-wider text-[#4F46E5]">BRANCHES ({filtered.length})</h4>
+              </div>
+              <div className="overflow-x-auto min-w-0">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="border-b border-gray-250 text-gray-800 font-bold bg-gray-50/50">
+                      <th className="py-3 px-4 font-bold text-left whitespace-nowrap">Branch Name</th>
+                      <th className="py-3 px-4 font-bold text-left whitespace-nowrap">Branch Code</th>
+                      <th className="py-3 px-4 font-bold text-left whitespace-nowrap">Company</th>
+                      <th className="py-3 px-4 font-bold text-left whitespace-nowrap">Country</th>
+                      <th className="py-3 px-4 font-bold text-left whitespace-nowrap">State / Region</th>
+                      <th className="py-3 px-4 font-bold text-left whitespace-nowrap">Manager</th>
+                      <th className="py-3 px-4 font-bold text-left whitespace-nowrap">Status</th>
+                      <th className="py-3 px-4 font-bold text-center whitespace-nowrap">Loads (30 Days)</th>
+                      <th className="py-3 px-4 font-bold text-center whitespace-nowrap">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100 text-xs">
+                    {paginated.map((b) => (
+                      <tr key={b.code} className="hover:bg-gray-50/60 transition-colors">
+                        <td className="py-3.5 px-4 font-bold text-gray-900 whitespace-nowrap text-left">{b.name}</td>
+                        <td className="py-3.5 px-4 font-mono font-bold text-gray-500 whitespace-nowrap text-left">{b.code}</td>
+                        <td className="py-3.5 px-4 text-gray-600 font-semibold whitespace-nowrap text-left">{b.company}</td>
+                        <td className="py-3.5 px-4 text-gray-800 font-semibold whitespace-nowrap text-left">
+                          <span className="flex items-center gap-1.5">
+                            <img 
+                              src={b.country === 'Australia' ? 'https://flagcdn.com/w20/au.png' : 'https://flagcdn.com/w20/nz.png'} 
+                              alt={b.country} 
+                              className="w-5 h-3.5 object-cover rounded-xs border border-gray-100 shadow-xs" 
+                            />
+                            <span>{b.country}</span>
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-4 text-gray-600 font-semibold whitespace-nowrap text-left">{b.state}</td>
+                        <td className="py-3.5 px-4 text-gray-800 font-semibold whitespace-nowrap text-left">{b.manager}</td>
+                        <td className="py-3.5 px-4 whitespace-nowrap text-left">
+                          <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                            b.status === 'Active' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' :
+                            b.status === 'Pending Setup' ? 'bg-amber-50 text-amber-600 border-amber-100' :
+                            b.status === 'Inactive' ? 'bg-gray-50 text-gray-600 border-gray-200' :
+                            'bg-red-50 text-red-600 border-red-100'
+                          }`}>
+                            {b.status}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-4 text-center font-bold text-gray-900 whitespace-nowrap">{b.loads}</td>
+                                                <td className="py-3.5 px-4 text-center relative">
+                          <div className="flex items-center justify-center gap-1">
+                            <button
+                              onClick={() => setSelectedBranch(b)}
+                              className="p-1 hover:bg-gray-100 rounded text-gray-500 hover:text-[#4F46E5] transition-colors cursor-pointer"
+                              title="View Cockpit"
+                            >
+                              <Eye size={14} />
+                            </button>
+                            <div className="relative">
+                              <button 
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setActiveMenuCode(activeMenuCode === b.code ? null : b.code);
+                                }}
+                                className="p-1 hover:bg-gray-100 rounded text-gray-400 hover:text-gray-700 transition-colors cursor-pointer"
+                                title="Actions"
+                              >
+                                <MoreVertical size={14} />
+                              </button>
+                              {activeMenuCode === b.code && (
+                                <div className="absolute right-0 mt-1 w-36 bg-white border border-gray-200 rounded-lg shadow-lg z-30 py-1 text-left">
+                                  <button
+                                    onClick={() => {
+                                      setSelectedBranch(b);
+                                      setActiveMenuCode(null);
+                                    }}
+                                    className="w-full px-3 py-1.5 hover:bg-gray-50 text-xs font-bold text-gray-700 flex items-center gap-2 cursor-pointer border-none bg-transparent"
+                                  >
+                                    <Eye size={12} className="text-gray-450" />
+                                    View Cockpit
+                                  </button>
+                                  <button
+                                    onClick={() => {
+                                      setBranches(branches.map(item => item.code === b.code ? { ...item, status: item.status === 'Active' ? 'Inactive' : 'Active' } : item));
+                                      setActiveMenuCode(null);
+                                    }}
+                                    className="w-full px-3 py-1.5 hover:bg-gray-50 text-xs font-bold text-gray-700 flex items-center gap-2 cursor-pointer border-none bg-transparent"
+                                  >
+                                    <Power size={12} className="text-gray-450" />
+                                    Toggle Status
+                                  </button>
+                                  <button
+                                    onClick={() => {
+                                      setBranches(branches.filter(item => item.code !== b.code));
+                                      setActiveMenuCode(null);
+                                    }}
+                                    className="w-full px-3 py-1.5 hover:bg-red-50 text-xs font-bold text-red-650 flex items-center gap-2 cursor-pointer border-none bg-transparent border-t border-gray-100"
+                                  >
+                                    <Trash2 size={12} className="text-red-400" />
+                                    Delete Branch
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Pagination */}
+            <div className="flex flex-wrap items-center justify-between gap-4 border-t border-gray-100 pt-4 mt-4 text-xs font-semibold text-gray-500">
+              <span>Showing {startIndex + 1} to {Math.min(startIndex + pageSize, filtered.length)} of {filtered.length} branches</span>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                  disabled={currentPage === 1}
+                  className="p-1.5 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-40 disabled:hover:bg-white cursor-pointer"
+                >
+                  <ChevronLeft size={14} />
+                </button>
+                {Array.from({ length: totalPages }).map((_, i) => (
+                  <button
+                    key={i}
+                    onClick={() => setCurrentPage(i + 1)}
+                    className={`w-7 h-7 flex items-center justify-center border rounded-lg font-bold text-xs transition-colors cursor-pointer ${
+                      currentPage === i + 1 ? 'border-[#4F46E5] bg-[#4F46E5] text-white' : 'border-gray-200 hover:bg-gray-50 text-gray-600'
+                    }`}
                   >
-                    {b.leadInitials}
-                  </div>
-                  <div className="text-xs font-semibold text-gray-600">LEAD: {b.leadName}</div>
-                </div>
+                    {i + 1}
+                  </button>
+                ))}
+                <button
+                  onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                  disabled={currentPage === totalPages}
+                  className="p-1.5 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-40 disabled:hover:bg-white cursor-pointer"
+                >
+                  <ChevronRight size={14} />
+                </button>
+              </div>
+              <select className="px-2 py-1 border border-gray-200 rounded-lg bg-white text-xs text-gray-600 focus:outline-none cursor-pointer">
+                <option>10 / page</option>
+              </select>
+            </div>
+          </div>
 
-                {/* Staff & Vehicle grid info */}
-                <div className="grid grid-cols-2 gap-4 mb-6">
-                  <div className="bg-gray-50 rounded-xl p-3">
-                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block">Staff Count</span>
-                    <strong className="text-xl font-bold text-gray-900 block mt-1">{b.staff}</strong>
+          {/* Developer Notes Section */}
                   </div>
-                  <div className="bg-gray-50 rounded-xl p-3">
-                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block">Vehicles</span>
-                    <strong className="text-xl font-bold text-gray-900 block mt-1">{b.vehicles}</strong>
-                  </div>
+
+        {/* Right Column (Takes 1/3 width, starts right below Add Branch level) */}
+        <div className="space-y-6">
+          {/* 1. Branch Locations Map */}
+          <div className="bg-white rounded-2xl border border-gray-150 p-4 shadow-xs">
+            <h4 className="text-[10px] font-black uppercase tracking-wider text-gray-700 mb-3">BRANCH LOCATIONS</h4>
+            <div className="relative rounded-xl overflow-hidden border border-gray-100 bg-white h-48 flex items-center justify-center p-1 select-none">
+              <img 
+                src={vectorWorldMap} 
+                alt="World Map" 
+                className="w-full h-full object-contain opacity-95" 
+              />
+              
+              {/* Overlay Marker Dots */}
+              {/* 1. US West (Green dot) */}
+              <div 
+                className="absolute w-2.5 h-2.5 rounded-full bg-[#10B981] border border-white shadow-xs group cursor-pointer"
+                style={{ top: '35%', left: '16%' }}
+              >
+                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 hidden group-hover:block bg-gray-900 text-white text-[9px] font-bold px-2 py-0.5 rounded shadow-lg whitespace-nowrap z-50">
+                  US West (Active)
                 </div>
               </div>
 
-              {/* Storage usage details */}
-              <div className={`pt-4 mt-auto ${isHQ ? '' : 'border-t border-gray-100'}`}>
-                <div className="flex justify-between text-[10px] font-bold uppercase tracking-wider mb-2">
-                  <span className="text-gray-400">Storage Usage</span>
-                  <span className={b.storageLabel === 'Full' ? 'text-red-500' : 'text-emerald-500'}>
-                    {b.storageLabel} {b.storage}%
-                  </span>
+              {/* 2. US Central (Orange dot) */}
+              <div 
+                className="absolute w-2.5 h-2.5 rounded-full bg-[#F59E0B] border border-white shadow-xs group cursor-pointer"
+                style={{ top: '40%', left: '22%' }}
+              >
+                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 hidden group-hover:block bg-gray-900 text-white text-[9px] font-bold px-2 py-0.5 rounded shadow-lg whitespace-nowrap z-50">
+                  US Logistics Hub (Pending)
                 </div>
-                <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden mb-5">
-                  <div className={`h-full ${b.progressColor}`} style={{ width: `${b.storage}%` }} />
-                </div>
+              </div>
 
-                {/* Card footer */}
-                <div className={
-                  isHQ
-                    ? "bg-[#141414] -mx-6 -mb-6 p-5 sm:px-6 rounded-b-2xl flex justify-between items-center text-[10px] font-bold tracking-wider mt-2"
-                    : "flex justify-between items-center text-[10px] font-bold tracking-wider pt-2 border-t border-gray-50"
-                }>
-                  <span className={isHQ ? "text-yellow-400 uppercase" : "text-gray-400 uppercase"}>{b.id}</span>
-                  <button
-                    onClick={() => setSelectedBranch(b)}
-                    className={`${isHQ ? 'text-white' : 'text-gray-800'} hover:text-yellow-500 cursor-pointer flex items-center gap-1 font-bold`}
-                  >
-                    MANAGE BRANCH ↗
-                  </button>
+              {/* 3. US East (Green dot) */}
+              <div 
+                className="absolute w-2.5 h-2.5 rounded-full bg-[#10B981] border border-white shadow-xs group cursor-pointer"
+                style={{ top: '32%', left: '28%' }}
+              >
+                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 hidden group-hover:block bg-gray-900 text-white text-[9px] font-bold px-2 py-0.5 rounded shadow-lg whitespace-nowrap z-50">
+                  US East Coast (Active)
+                </div>
+              </div>
+
+              {/* 4. Central America / South America (Orange dot) */}
+              <div 
+                className="absolute w-2.5 h-2.5 rounded-full bg-[#F59E0B] border border-white shadow-xs group cursor-pointer"
+                style={{ top: '55%', left: '30%' }}
+              >
+                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 hidden group-hover:block bg-gray-900 text-white text-[9px] font-bold px-2 py-0.5 rounded shadow-lg whitespace-nowrap z-50">
+                  LATAM Hub (Pending)
+                </div>
+              </div>
+
+              {/* 5. Western Europe / London (Green dot) */}
+              <div 
+                className="absolute w-2.5 h-2.5 rounded-full bg-[#10B981] border border-white shadow-xs group cursor-pointer"
+                style={{ top: '24%', left: '46%' }}
+              >
+                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 hidden group-hover:block bg-gray-900 text-white text-[9px] font-bold px-2 py-0.5 rounded shadow-lg whitespace-nowrap z-50">
+                  London Operations (Active)
+                </div>
+              </div>
+
+              {/* 6. Central Asia / India (2 Green dots) */}
+              <div 
+                className="absolute w-2.5 h-2.5 rounded-full bg-[#10B981] border border-white shadow-xs group cursor-pointer"
+                style={{ top: '38%', left: '68%' }}
+              >
+                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 hidden group-hover:block bg-gray-900 text-white text-[9px] font-bold px-2 py-0.5 rounded shadow-lg whitespace-nowrap z-50">
+                  New Delhi Hub (Active)
+                </div>
+              </div>
+              <div 
+                className="absolute w-2.5 h-2.5 rounded-full bg-[#10B981] border border-white shadow-xs group cursor-pointer"
+                style={{ top: '33%', left: '71%' }}
+              >
+                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 hidden group-hover:block bg-gray-900 text-white text-[9px] font-bold px-2 py-0.5 rounded shadow-lg whitespace-nowrap z-50">
+                  Sichuan Depot (Active)
+                </div>
+              </div>
+
+              {/* 7. East Asia (Orange dot) */}
+              <div 
+                className="absolute w-2.5 h-2.5 rounded-full bg-[#F59E0B] border border-white shadow-xs group cursor-pointer"
+                style={{ top: '44%', left: '73%' }}
+              >
+                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 hidden group-hover:block bg-gray-900 text-white text-[9px] font-bold px-2 py-0.5 rounded shadow-lg whitespace-nowrap z-50">
+                  Guangzhou Office (Pending)
+                </div>
+              </div>
+
+              {/* 8. Japan (Green dot) */}
+              <div 
+                className="absolute w-2.5 h-2.5 rounded-full bg-[#10B981] border border-white shadow-xs group cursor-pointer"
+                style={{ top: '33%', left: '80%' }}
+              >
+                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 hidden group-hover:block bg-gray-900 text-white text-[9px] font-bold px-2 py-0.5 rounded shadow-lg whitespace-nowrap z-50">
+                  Tokyo Depot (Closed / Pending)
+                </div>
+              </div>
+
+              {/* 9. Australia (Grey / Active dot) */}
+              <div 
+                className="absolute w-2.5 h-2.5 rounded-full bg-[#9CA3AF] border border-white shadow-xs group cursor-pointer"
+                style={{ top: '75%', left: '82%' }}
+              >
+                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 hidden group-hover:block bg-gray-900 text-white text-[9px] font-bold px-2 py-0.5 rounded shadow-lg whitespace-nowrap z-50">
+                  Sydney HQ & Melbourne (Inactive/Closed)
                 </div>
               </div>
             </div>
-          );
-        })}
+            <div className="flex items-center justify-around mt-3 text-[10px] font-bold text-gray-500">
+              <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-[#10B981] border border-white shadow-xs"></span> Active (12)</span>
+              <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-[#F59E0B] border border-white shadow-xs"></span> Pending Setup (2)</span>
+              <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-[#9CA3AF] border border-white shadow-xs"></span> Inactive / Closed (4)</span>
+            </div>
+          </div>
+
+          {/* 2. Branch Summary */}
+          <div className="bg-white rounded-2xl border border-gray-150 p-5 shadow-xs">
+            <div className="flex justify-between items-center mb-4">
+              <h4 className="text-[10px] font-black uppercase tracking-wider text-gray-700">BRANCH SUMMARY</h4>
+              <a href="#" className="text-[10px] font-bold text-[#4F46E5] hover:underline">View Report ➔</a>
+            </div>
+            <div className="space-y-2.5 text-xs text-gray-600 font-semibold">
+              <div className="flex justify-between">
+                <span>Active Branches</span>
+                <span className="text-gray-900">12</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Inactive Branches</span>
+                <span className="text-gray-900">2</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Pending Setup</span>
+                <span className="text-gray-900">2</span>
+              </div>
+              <div className="flex justify-between pb-2 border-b border-gray-100">
+                <span>Closed Branches</span>
+                <span className="text-gray-900">2</span>
+              </div>
+              <div className="flex justify-between font-bold text-[#4F46E5] pt-1">
+                <span>Total Branches</span>
+                <span>18</span>
+              </div>
+            </div>
+          </div>
+
+          {/* 3. Top Branches */}
+          <div className="bg-white rounded-2xl border border-gray-150 p-5 shadow-xs">
+            <div className="flex justify-between items-center mb-4">
+              <h4 className="text-[10px] font-black uppercase tracking-wider text-gray-700">TOP BRANCHES <span className="text-gray-400 font-normal lowercase">(By Loads - 30 Days)</span></h4>
+              <a href="#" className="text-[10px] font-bold text-[#4F46E5] hover:underline">View All ➔</a>
+            </div>
+            <div className="space-y-3 font-semibold">
+              {[
+                { name: 'Sydney Head Office', loads: 245, rank: 1 },
+                { name: 'Melbourne Branch', loads: 189, rank: 2 },
+                { name: 'Brisbane Branch', loads: 156, rank: 3 },
+                { name: 'Auckland Branch', loads: 142, rank: 4 },
+                { name: 'Perth Branch', loads: 98, rank: 5 }
+              ].map(tb => (
+                <div key={tb.name} className="flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-3">
+                    <span className="w-5 h-5 rounded-full bg-[#ECFDF5] text-[#10B981] flex items-center justify-center font-black text-[10px]">
+                      {tb.rank}
+                    </span>
+                    <span className="font-black text-gray-800">{tb.name}</span>
+                  </div>
+                  <span className="font-bold text-gray-500">{tb.loads}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* 4. Quick Actions */}
+          <div className="bg-white rounded-2xl border border-gray-150 p-5 shadow-xs">
+            <h4 className="text-[10px] font-black uppercase tracking-wider text-gray-700 mb-3">QUICK ACTIONS</h4>
+            <div className="space-y-2.5 text-xs font-semibold text-gray-700">
+              <button onClick={() => setShowAddForm(true)} className="w-full text-left py-2 px-3 hover:bg-gray-50 rounded-lg flex items-center gap-2 cursor-pointer transition-colors">
+                <Plus size={14} className="text-gray-400 stroke-[3]" />
+                <span>Add New Branch</span>
+              </button>
+              <button className="w-full text-left py-2 px-3 hover:bg-gray-50 rounded-lg flex items-center gap-2 cursor-pointer transition-colors">
+                <Download size={14} className="text-gray-400" />
+                <span>Import Branches (Bulk)</span>
+              </button>
+              <button className="w-full text-left py-2 px-3 hover:bg-gray-50 rounded-lg flex items-center gap-2 cursor-pointer transition-colors">
+                <Download size={14} className="text-gray-400" />
+                <span>Export Branch List</span>
+              </button>
+              <button className="w-full text-left py-2 px-3 hover:bg-gray-50 rounded-lg flex items-center gap-2 cursor-pointer transition-colors">
+                <FileText size={14} className="text-gray-400" />
+                <span>Branch Setup Checklist</span>
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
+
+      <div className="bg-[#FAF5FF] rounded-2xl border border-purple-100 p-6 shadow-xs text-xs mt-6">
+            <div className="flex items-center gap-2 mb-6 text-purple-900">
+              <span className="text-lg">💻</span>
+              <h4 className="text-[11px] font-black uppercase tracking-wider">DEVELOPER NOTES – BRANCH LIST</h4>
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-5 gap-6 text-left">
+              <div>
+                <h5 className="font-black text-purple-950 mb-2 uppercase tracking-wide">1. PURPOSE</h5>
+                <ul className="space-y-1.5 text-purple-900 list-disc pl-4 font-medium">
+                  <li>Display all branches under the company.</li>
+                  <li>Provide overview of branch status, location, manager and activity.</li>
+                  <li>Enable quick access to branch details and management actions.</li>
+                </ul>
+              </div>
+              <div>
+                <h5 className="font-black text-purple-950 mb-2 uppercase tracking-wide">2. KEY FEATURES</h5>
+                <ul className="space-y-1.5 text-purple-900 list-disc pl-4 font-medium">
+                  <li>Search, filters (country, status).</li>
+                  <li>Status badges with color coding.</li>
+                  <li>Loads count for last 30 days.</li>
+                  <li>Quick actions for view and more options.</li>
+                  <li>Bulk import/export functionality.</li>
+                </ul>
+              </div>
+              <div>
+                <h5 className="font-black text-purple-950 mb-2 uppercase tracking-wide">3. AUTOMATION & ALERTS</h5>
+                <ul className="space-y-1.5 text-purple-900 list-disc pl-4 font-medium">
+                  <li>Alert if a branch is inactive for &gt; 90 days.</li>
+                  <li>Notify admin when a new branch is added.</li>
+                  <li>Highlight branches pending setup.</li>
+                </ul>
+              </div>
+              <div>
+                <h5 className="font-black text-purple-950 mb-2 uppercase tracking-wide">4. PERMISSIONS</h5>
+                <ul className="space-y-1.5 text-purple-900 list-disc pl-4 font-medium">
+                  <li>Super Admin / Admin: Full access.</li>
+                  <li>Branch Admin: View own branch only.</li>
+                  <li>Dispatcher: View branches &amp; basic info.</li>
+                  <li>Accounts: View branches for reporting.</li>
+                </ul>
+              </div>
+              <div>
+                <h5 className="font-black text-purple-950 mb-2 uppercase tracking-wide">5. DATA SOURCES</h5>
+                <ul className="space-y-1.5 text-purple-900 list-disc pl-4 font-medium">
+                  <li>Branches master data.</li>
+                  <li>Branch managers and users.</li>
+                  <li>Load data (last 30 days).</li>
+                  <li>Company and country information.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
     </div>
   );
 };
