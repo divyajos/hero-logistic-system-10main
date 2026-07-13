@@ -665,3 +665,14 @@ table {
     font-size: 10px !important;
   }
 }
+
+/* Custom Global Override: Ensure text and icons inside purple/indigo background elements are always white */
+.light .bg-\[\#6B21A8\], .light .bg-\[\#6B21A8\] *,
+.light .bg-\[\#6b21a8\], .light .bg-\[\#6b21a8\] *,
+.light .bg-\[\#581c87\], .light .bg-\[\#581c87\] *,
+.light .bg-purple-600, .light .bg-purple-600 *,
+.light .bg-purple-700, .light .bg-purple-700 *,
+.light .bg-indigo-600, .light .bg-indigo-600 *,
+.light .bg-\[\#4F46E5\], .light .bg-\[\#4F46E5\] * {
+  color: #ffffff !important;
+}

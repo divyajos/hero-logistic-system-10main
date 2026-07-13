@@ -185,7 +185,7 @@ const DriverDocumentsTab = () => {
         <div className="bg-[#FDF9FF] border border-[#E9D5FF] rounded-xl p-5 shadow-sm">
           <div className="flex items-center gap-2 mb-5">
             <h3 className="text-[13px] font-bold text-[#4C1D95]">AI Insights</h3>
-            <span className="bg-[#6B21A8] text-white text-[9px] font-bold px-2 py-0.5 rounded-full">BETA</span>
+            <span className="bg-[#6B21A8] text-white text-[9px] font-bold px-2 py-0.5 rounded-full" style={{ color: '#ffffff' }}>BETA</span>
           </div>
           <div className="flex flex-col gap-4 text-[11px] mb-5">
             <div className="flex items-start gap-2.5">

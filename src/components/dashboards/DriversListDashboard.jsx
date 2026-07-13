@@ -4,26 +4,87 @@ import {
   Users, Truck, Coffee, UserX, AlertTriangle, Clock, HelpCircle, Bell, MessageSquare, MoreHorizontal, Filter, Upload, Plus
 } from 'lucide-react';
 import DriverDetailsDashboard from './DriverDetailsDashboard';
+import AddDriverDashboard from './AddDriverDashboard';
+
+const INITIAL_DRIVERS = [
+  { id: 'DRV001', name: 'Mike Thompson', age: 34, phone: '0412 345 678', licenceType: 'HR (Heavy Rigid)', licenceNo: 'NSW 12345678', status: 'On Duty', branch: 'Sydney', assignment: 'PO-12546\nCar Carrying', compliance: 'Compliant\n100%', img: 'https://i.pravatar.cc/150?img=11', email: 'mike.thompson@herologistics.com.au', dob: '1990-06-15', address: '12 Greenfield Rd, Campbelltown NSW 2560', city: 'Campbelltown', state: 'NSW', postalCode: '2560', country: 'Australia' },
+  { id: 'DRV002', name: 'Rajesh Patel', age: 41, phone: '0433 765 432', licenceType: 'HC (Heavy Combination)', licenceNo: 'NSW 87654321', status: 'On Duty', branch: 'Melbourne', assignment: 'PO-12548\nGeneral Freight', compliance: 'Compliant\n92%', img: 'https://i.pravatar.cc/150?img=12', email: 'rajesh.patel@herologistics.com.au', dob: '1985-02-10', address: '45 Station St, Coburg VIC 3058', city: 'Coburg', state: 'VIC', postalCode: '3058', country: 'Australia' },
+  { id: 'DRV003', name: 'Daniel White', age: 28, phone: '0401 112 233', licenceType: 'MR (Medium Rigid)', licenceNo: 'VIC 11223344', status: 'Off Duty', branch: 'Brisbane', assignment: '—\nNot assigned', compliance: 'Compliant\n85%', img: 'https://i.pravatar.cc/150?img=13', email: 'daniel.white@herologistics.com.au', dob: '1998-11-22', address: '88 Boundary St, West End QLD 4101', city: 'West End', state: 'QLD', postalCode: '4101', country: 'Australia' },
+  { id: 'DRV004', name: 'Sandeep Singh', age: 38, phone: '0422 334 455', licenceType: 'HC (Heavy Combination)', licenceNo: 'QLD 44556677', status: 'On Leave', branch: 'Brisbane', assignment: '—\nOn Annual Leave', compliance: '1 Expiring\n78%', img: 'https://i.pravatar.cc/150?img=14', email: 'sandeep.singh@herologistics.com.au', dob: '1987-04-12', address: '12 Sandgate Rd, Nundah QLD 4012', city: 'Nundah', state: 'QLD', postalCode: '4012', country: 'Australia' },
+  { id: 'DRV005', name: 'Lisa Brown', age: 31, phone: '0411 556 789', licenceType: 'LR (Light Rigid)', licenceNo: 'NSW 99887766', status: 'Off Duty', branch: 'Sydney', assignment: '—\nNot assigned', compliance: 'Compliant\n90%', img: 'https://i.pravatar.cc/150?img=5', email: 'lisa.brown@herologistics.com.au', dob: '1995-09-18', address: '302 Crown St, Surry Hills NSW 2010', city: 'Surry Hills', state: 'NSW', postalCode: '2010', country: 'Australia' },
+  { id: 'DRV006', name: 'Ahmed Khan', age: 36, phone: '0430 687 788', licenceType: 'HC (Heavy Combination)', licenceNo: 'NSW 22334455', status: 'Unavailable', branch: 'Melbourne', assignment: '—\nMedical Leave', compliance: '2 Expiring\n60%', img: 'https://i.pravatar.cc/150?img=15', email: 'ahmed.khan@herologistics.com.au', dob: '1990-12-05', address: '78 Lygon St, Carlton VIC 3053', city: 'Carlton', state: 'VIC', postalCode: '3053', country: 'Australia' },
+  { id: 'DRV007', name: 'Jake Martin', age: 29, phone: '0408 889 900', licenceType: 'MR (Medium Rigid)', licenceNo: 'VIC 33445566', status: 'On Duty', branch: 'Adelaide', assignment: 'PO-12550\nDangerous Goods', compliance: 'Compliant\n85%', img: 'https://i.pravatar.cc/150?img=16', email: 'jake.martin@herologistics.com.au', dob: '1997-03-24', address: '12 Hindley St, Adelaide SA 5000', city: 'Adelaide', state: 'SA', postalCode: '5000', country: 'Australia' },
+  { id: 'DRV008', name: 'Priya Sharma', age: 27, phone: '0423 123 987', licenceType: 'MR (Medium Rigid)', licenceNo: 'QLD 55667788', status: 'Off Duty', branch: 'Perth', assignment: '—\nNot assigned', compliance: 'Compliant\n88%', img: 'https://i.pravatar.cc/150?img=9', email: 'priya.sharma@herologistics.com.au', dob: '1999-07-02', address: '55 St Georges Terrace, Perth WA 6000', city: 'Perth', state: 'WA', postalCode: '6000', country: 'Australia' }
+];
 
 const DriversListDashboard = () => {
-  const [search, setSearch] = useState('');
-  const [showDetails, setShowDetails] = useState(false);
+  const [view, setView] = useState('list'); // 'list' | 'details' | 'add'
+  const [selectedDriver, setSelectedDriver] = useState(null);
+  const [drivers, setDrivers] = useState(INITIAL_DRIVERS);
+  const [showUserDropdown, setShowUserDropdown] = useState(false);
 
-  const drivers = [
-    { id: 'DRV001', name: 'Mike Thompson', age: 34, phone: '0412 345 678', licenceType: 'HR (Heavy Rigid)', licenceNo: 'NSW 12345678', status: 'On Duty', branch: 'Sydney', assignment: 'PO-12546\nCar Carrying', compliance: 'Compliant\n100%', img: 'https://i.pravatar.cc/150?img=11' },
-    { id: 'DRV002', name: 'Rajesh Patel', age: 41, phone: '0433 765 432', licenceType: 'HC (Heavy Combination)', licenceNo: 'NSW 87654321', status: 'On Duty', branch: 'Melbourne', assignment: 'PO-12548\nGeneral Freight', compliance: 'Compliant\n92%', img: 'https://i.pravatar.cc/150?img=12' },
-    { id: 'DRV003', name: 'Daniel White', age: 28, phone: '0401 112 233', licenceType: 'MR (Medium Rigid)', licenceNo: 'VIC 11223344', status: 'Off Duty', branch: 'Brisbane', assignment: '—\nNot assigned', compliance: 'Compliant\n85%', img: 'https://i.pravatar.cc/150?img=13' },
-    { id: 'DRV004', name: 'Sandeep Singh', age: 38, phone: '0422 334 455', licenceType: 'HC (Heavy Combination)', licenceNo: 'QLD 44556677', status: 'On Leave', branch: 'Brisbane', assignment: '—\nOn Annual Leave', compliance: '1 Expiring\n78%', img: 'https://i.pravatar.cc/150?img=14' },
-    { id: 'DRV005', name: 'Lisa Brown', age: 31, phone: '0411 556 789', licenceType: 'LR (Light Rigid)', licenceNo: 'NSW 99887766', status: 'Off Duty', branch: 'Sydney', assignment: '—\nNot assigned', compliance: 'Compliant\n90%', img: 'https://i.pravatar.cc/150?img=5' },
-    { id: 'DRV006', name: 'Ahmed Khan', age: 36, phone: '0430 687 788', licenceType: 'HC (Heavy Combination)', licenceNo: 'NSW 22334455', status: 'Unavailable', branch: 'Melbourne', assignment: '—\nMedical Leave', compliance: '2 Expiring\n60%', img: 'https://i.pravatar.cc/150?img=15' },
-    { id: 'DRV007', name: 'Jake Martin', age: 29, phone: '0408 889 900', licenceType: 'MR (Medium Rigid)', licenceNo: 'VIC 33445566', status: 'On Duty', branch: 'Adelaide', assignment: 'PO-12550\nDangerous Goods', compliance: 'Compliant\n85%', img: 'https://i.pravatar.cc/150?img=16' },
-    { id: 'DRV008', name: 'Priya Sharma', age: 27, phone: '0423 123 987', licenceType: 'MR (Medium Rigid)', licenceNo: 'QLD 55667788', status: 'Off Duty', branch: 'Perth', assignment: '—\nNot assigned', compliance: 'Compliant\n88%', img: 'https://i.pravatar.cc/150?img=9' }
-  ];
+  // Search & Filter States
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('All');
+  const [licenceFilter, setLicenceFilter] = useState('All');
+  const [complianceFilter, setComplianceFilter] = useState('All');
+  const [branchFilter, setBranchFilter] = useState('All');
+
+  // Filter computation logic
+  const filteredDrivers = drivers.filter((d) => {
+    // 1. Search Query
+    const query = searchQuery.toLowerCase().trim();
+    if (query) {
+      const matchName = d.name?.toLowerCase().includes(query);
+      const matchPhone = d.phone?.toLowerCase().includes(query);
+      const matchLicenceType = d.licenceType?.toLowerCase().includes(query);
+      const matchLicenceNo = d.licenceNo?.toLowerCase().includes(query);
+      const matchId = d.id?.toLowerCase().includes(query);
+      if (!matchName && !matchPhone && !matchLicenceType && !matchLicenceNo && !matchId) {
+        return false;
+      }
+    }
+
+    // 2. Status Filter
+    if (statusFilter !== 'All') {
+      if (d.status !== statusFilter) return false;
+    }
+
+    // 3. Licence Filter
+    if (licenceFilter !== 'All') {
+      if (!d.licenceType?.includes(licenceFilter)) return false;
+    }
+
+    // 4. Compliance Filter
+    if (complianceFilter !== 'All') {
+      if (complianceFilter === 'Compliant') {
+        if (!d.compliance?.includes('Compliant')) return false;
+      } else if (complianceFilter === 'Expiring') {
+        if (!d.compliance?.includes('Expiring')) return false;
+      }
+    }
+
+    // 5. Branch Filter
+    if (branchFilter !== 'All') {
+      if (d.branch !== branchFilter) return false;
+    }
+
+    return true;
+  });
+
+  const handleReset = () => {
+    setSearchQuery('');
+    setStatusFilter('All');
+    setLicenceFilter('All');
+    setComplianceFilter('All');
+    setBranchFilter('All');
+  };
 
   const getStatusStyle = (status) => {
     switch (status) {
       case 'On Duty': return 'bg-green-100 text-green-700 border-green-200';
       case 'Off Duty': return 'bg-yellow-100 text-yellow-700 border-yellow-200';
+      case 'Available': return 'bg-blue-100 text-blue-700 border-blue-200';
       case 'On Leave': return 'bg-purple-100 text-purple-700 border-purple-200';
       case 'Unavailable': return 'bg-red-100 text-red-700 border-red-200';
       default: return 'bg-gray-100 text-gray-700 border-gray-200';
@@ -42,9 +103,58 @@ const DriversListDashboard = () => {
     return <div className="w-6 h-6 rounded-full bg-red-50 border border-red-200 flex items-center justify-center mr-2 shrink-0"><AlertTriangle size={10} className="text-red-500" /></div>;
   };
 
-  if (showDetails) {
-    return <DriverDetailsDashboard onBack={() => setShowDetails(false)} />;
+  if (view === 'details') {
+    // Find index of selected driver in filteredDrivers list to support pagination
+    const currentIndex = filteredDrivers.findIndex(d => d.id === selectedDriver?.id);
+    const prevDriver = currentIndex > 0 ? filteredDrivers[currentIndex - 1] : null;
+    const nextDriver = currentIndex < filteredDrivers.length - 1 ? filteredDrivers[currentIndex + 1] : null;
+
+    return (
+      <DriverDetailsDashboard 
+        driver={selectedDriver} 
+        onBack={() => setView('list')} 
+        onPrev={prevDriver ? () => setSelectedDriver(prevDriver) : null}
+        onNext={nextDriver ? () => setSelectedDriver(nextDriver) : null}
+        onEdit={() => setView('edit')}
+      />
+    );
   }
+
+  if (view === 'add') {
+    return (
+      <AddDriverDashboard 
+        onSave={(newDriver) => {
+          setDrivers(prev => [newDriver, ...prev]);
+          setView('list');
+        }} 
+        onCancel={() => setView('list')}
+        existingDrivers={drivers}
+      />
+    );
+  }
+
+  if (view === 'edit') {
+    return (
+      <AddDriverDashboard 
+        driverToEdit={selectedDriver}
+        onSave={(updatedDriver) => {
+          setDrivers(prev => prev.map(d => d.id === updatedDriver.id ? { ...d, ...updatedDriver } : d));
+          setSelectedDriver(updatedDriver);
+          setView('details');
+        }} 
+        onCancel={() => setView('details')}
+        existingDrivers={drivers}
+      />
+    );
+  }
+
+  // Dynamic counter computations
+  const totalCount = drivers.length;
+  const onDutyCount = drivers.filter(d => d.status === 'On Duty').length;
+  const offDutyCount = drivers.filter(d => d.status === 'Off Duty').length;
+  const onLeaveCount = drivers.filter(d => d.status === 'On Leave').length;
+  const unavailableCount = drivers.filter(d => d.status === 'Unavailable' || d.status === 'Draft').length;
+  const expiringCount = drivers.filter(d => d.compliance && d.compliance.includes('Expiring')).length;
 
   return (
     <div className="p-4 sm:p-6 min-h-screen bg-[#F8FAFC]">
@@ -59,19 +169,35 @@ const DriversListDashboard = () => {
         </div>
         
         <div className="flex items-center gap-4">
-          <button className="flex items-center gap-1.5 text-gray-600 hover:text-gray-900 font-semibold cursor-pointer">
+          <button onClick={() => alert("Hero Logistics Support Center:\n- Help Line: 1800 555 LOG\n- Email: support@herologistics.com.au\n- Online Documentation: https://docs.herologistics.com")} className="flex items-center gap-1.5 text-gray-600 hover:text-gray-900 font-semibold cursor-pointer">
             <HelpCircle size={14} /> Need help?
           </button>
-          <div className="relative cursor-pointer">
+          <div onClick={() => alert("Unread Chat Channels:\n- Run Dispatch LD-12546 updates (1 message)\n- Sandeep Singh (Leave inquiry) (1 message)\n- Fleet Maintenance Team (1 message)")} className="relative cursor-pointer">
             <MessageSquare size={16} className="text-gray-600" />
             <span className="absolute -top-1.5 -right-1.5 bg-red-500 text-white text-[8px] font-bold px-1 py-0.5 rounded-full">3</span>
           </div>
-          <div className="relative cursor-pointer mr-2">
+          <div onClick={() => alert("Recent System Notifications (12):\n- [Warning] Rajesh Patel's Heavy Vehicle Licence expires in 28 days.\n- [Alert] Sandeep Singh requested annual leave for 28/07/2025.\n- [Audit] Compliance logs auto-generated for ELD Module.")} className="relative cursor-pointer mr-2">
             <Bell size={16} className="text-gray-600" />
             <span className="absolute -top-1.5 -right-1.5 bg-red-500 text-white text-[8px] font-bold px-1 py-0.5 rounded-full">12</span>
           </div>
-          <div className="w-7 h-7 rounded-full bg-slate-800 text-white flex items-center justify-center text-[10px] font-bold cursor-pointer">
-            SM
+          <div className="relative">
+            <div 
+              className="w-7 h-7 rounded-full bg-slate-800 text-white flex items-center justify-center text-[10px] font-bold cursor-pointer"
+              onClick={() => setShowUserDropdown(!showUserDropdown)}
+            >
+              SM
+            </div>
+            {showUserDropdown && (
+              <div className="absolute right-0 mt-2 w-48 bg-white border border-gray-200 rounded-lg shadow-lg z-50 p-2 text-[10.5px]">
+                <div className="px-3 py-2 border-b border-gray-150 font-bold text-gray-800">
+                  Sarah Mitchell
+                  <span className="block text-[8.5px] text-gray-500 font-semibold mt-0.5">Company Administrator</span>
+                </div>
+                <button onClick={() => { alert('Opening Admin settings...'); setShowUserDropdown(false); }} className="w-full text-left px-3 py-1.5 hover:bg-slate-50 rounded text-gray-700 font-semibold cursor-pointer">Admin Settings</button>
+                <button onClick={() => { alert('Opening profile...'); setShowUserDropdown(false); }} className="w-full text-left px-3 py-1.5 hover:bg-slate-50 rounded text-gray-700 font-semibold cursor-pointer">My Profile</button>
+                <button onClick={() => { alert('Signing out...'); setShowUserDropdown(false); }} className="w-full text-left px-3 py-1.5 hover:bg-red-50 rounded text-red-600 font-bold cursor-pointer">Sign Out</button>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -83,10 +209,11 @@ const DriversListDashboard = () => {
           <p className="text-gray-500 text-[10px]">Manage all drivers, their details, compliance, assignments and performance.</p>
         </div>
         <button 
-          onClick={() => setShowDetails(true)}
-          className="bg-[#4F46E5] hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-[10px] font-bold flex items-center gap-2 transition-colors shadow-sm cursor-pointer"
+          onClick={() => setView('add')}
+          className="bg-[#6B21A8] hover:bg-[#581c87] text-white px-4 py-2 rounded-lg text-[10px] font-bold flex items-center gap-2 transition-colors shadow-sm cursor-pointer"
+          style={{ color: '#ffffff' }}
         >
-          <Plus size={14} /> Add Driver
+          <Plus size={14} style={{ color: '#ffffff' }} /> Add Driver <ChevronDown size={12} style={{ color: '#ffffff' }} />
         </button>
       </div>
 
@@ -102,7 +229,7 @@ const DriversListDashboard = () => {
             </div>
           </div>
           <div className="flex items-baseline gap-2 mt-auto">
-            <span className="text-xl font-bold text-gray-900">28</span>
+            <span className="text-xl font-bold text-gray-900">{totalCount}</span>
             <span className="text-[10px] text-gray-500">Active</span>
           </div>
           <div className="text-[10px] text-green-600 font-medium mt-1">↑ 2 this month</div>
@@ -118,8 +245,8 @@ const DriversListDashboard = () => {
             </div>
           </div>
           <div className="flex items-baseline gap-2 mt-auto">
-            <span className="text-xl font-bold text-gray-900">18</span>
-            <span className="text-[10px] text-gray-500">64%</span>
+            <span className="text-xl font-bold text-gray-900">{onDutyCount}</span>
+            <span className="text-[10px] text-gray-500">{totalCount ? Math.round((onDutyCount / totalCount) * 100) : 0}%</span>
           </div>
           <div className="text-[10px] text-gray-500 mt-1">Currently assigned</div>
         </div>
@@ -134,8 +261,8 @@ const DriversListDashboard = () => {
             </div>
           </div>
           <div className="flex items-baseline gap-2 mt-auto">
-            <span className="text-xl font-bold text-gray-900">6</span>
-            <span className="text-[10px] text-gray-500">21%</span>
+            <span className="text-xl font-bold text-gray-900">{offDutyCount}</span>
+            <span className="text-[10px] text-gray-500">{totalCount ? Math.round((offDutyCount / totalCount) * 100) : 0}%</span>
           </div>
           <div className="text-[10px] text-gray-500 mt-1">Not assigned</div>
         </div>
@@ -150,8 +277,8 @@ const DriversListDashboard = () => {
             </div>
           </div>
           <div className="flex items-baseline gap-2 mt-auto">
-            <span className="text-xl font-bold text-gray-900">2</span>
-            <span className="text-[10px] text-gray-500">7%</span>
+            <span className="text-xl font-bold text-gray-900">{onLeaveCount}</span>
+            <span className="text-[10px] text-gray-500">{totalCount ? Math.round((onLeaveCount / totalCount) * 100) : 0}%</span>
           </div>
           <div className="text-[10px] text-gray-500 mt-1">Approved leave</div>
         </div>
@@ -166,8 +293,8 @@ const DriversListDashboard = () => {
             </div>
           </div>
           <div className="flex items-baseline gap-2 mt-auto">
-            <span className="text-xl font-bold text-gray-900">2</span>
-            <span className="text-[10px] text-gray-500">7%</span>
+            <span className="text-xl font-bold text-gray-900">{unavailableCount}</span>
+            <span className="text-[10px] text-gray-500">{totalCount ? Math.round((unavailableCount / totalCount) * 100) : 0}%</span>
           </div>
           <div className="text-[10px] text-gray-500 mt-1">Not available</div>
         </div>
@@ -182,7 +309,7 @@ const DriversListDashboard = () => {
             </div>
           </div>
           <div className="flex items-baseline gap-2 mt-auto">
-            <span className="text-xl font-bold text-gray-900">5</span>
+            <span className="text-xl font-bold text-gray-900">{expiringCount}</span>
             <span className="text-[10px] text-gray-500">Documents</span>
           </div>
           <div className="text-[10px] text-gray-500 mt-1">Next 30 days</div>
@@ -202,40 +329,73 @@ const DriversListDashboard = () => {
               <input 
                 type="text" 
                 placeholder="Search by name, phone, licence, employee ID..." 
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full pl-9 pr-4 py-2 bg-white border border-gray-200 rounded-lg text-[10px] focus:outline-none focus:border-indigo-500 shadow-sm"
               />
             </div>
             
             <div className="flex flex-col lg:w-[13%]">
               <span className="text-[10px] font-semibold text-gray-500 mb-0.5">Status</span>
-              <select className="w-full border border-gray-200 rounded-lg px-3 py-2 text-[10px] bg-white text-gray-700 focus:outline-none shadow-sm cursor-pointer">
-                <option>All</option>
+              <select 
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-[10px] bg-white text-gray-700 focus:outline-none shadow-sm cursor-pointer"
+              >
+                <option value="All">All</option>
+                <option value="On Duty">On Duty</option>
+                <option value="Off Duty">Off Duty</option>
+                <option value="On Leave">On Leave</option>
+                <option value="Unavailable">Unavailable</option>
               </select>
             </div>
             <div className="flex flex-col lg:w-[13%]">
               <span className="text-[10px] font-semibold text-gray-500 mb-0.5">Licence Type</span>
-              <select className="w-full border border-gray-200 rounded-lg px-3 py-2 text-[10px] bg-white text-gray-700 focus:outline-none shadow-sm cursor-pointer">
-                <option>All</option>
+              <select 
+                value={licenceFilter}
+                onChange={(e) => setLicenceFilter(e.target.value)}
+                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-[10px] bg-white text-gray-700 focus:outline-none shadow-sm cursor-pointer"
+              >
+                <option value="All">All</option>
+                <option value="HR">HR</option>
+                <option value="HC">HC</option>
+                <option value="MR">MR</option>
+                <option value="LR">LR</option>
               </select>
             </div>
             <div className="flex flex-col lg:w-[13%]">
               <span className="text-[10px] font-semibold text-gray-500 mb-0.5">Compliance</span>
-              <select className="w-full border border-gray-200 rounded-lg px-3 py-2 text-[10px] bg-white text-gray-700 focus:outline-none shadow-sm cursor-pointer">
-                <option>All</option>
+              <select 
+                value={complianceFilter}
+                onChange={(e) => setComplianceFilter(e.target.value)}
+                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-[10px] bg-white text-gray-700 focus:outline-none shadow-sm cursor-pointer"
+              >
+                <option value="All">All</option>
+                <option value="Compliant">Compliant</option>
+                <option value="Expiring">Expiring Soon</option>
               </select>
             </div>
             <div className="flex flex-col lg:w-[13%]">
               <span className="text-[10px] font-semibold text-gray-500 mb-0.5">Branch</span>
-              <select className="w-full border border-gray-200 rounded-lg px-3 py-2 text-[10px] bg-white text-gray-700 focus:outline-none shadow-sm cursor-pointer">
-                <option>All</option>
+              <select 
+                value={branchFilter}
+                onChange={(e) => setBranchFilter(e.target.value)}
+                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-[10px] bg-white text-gray-700 focus:outline-none shadow-sm cursor-pointer"
+              >
+                <option value="All">All</option>
+                <option value="Sydney">Sydney</option>
+                <option value="Melbourne">Melbourne</option>
+                <option value="Brisbane">Brisbane</option>
+                <option value="Adelaide">Adelaide</option>
+                <option value="Perth">Perth</option>
               </select>
             </div>
             
             <div className="flex items-end gap-2 shrink-0">
-              <button className="flex items-center gap-1.5 px-3 py-2 bg-white border border-indigo-200 rounded-lg text-[10px] font-bold text-[#6B21A8] hover:bg-purple-50 transition-colors h-[34px] shadow-sm cursor-pointer">
+              <button onClick={() => alert('Filtering options are already fully active on search, status, licence type, compliance, and branch.')} className="flex items-center gap-1.5 px-3 py-2 bg-white border border-indigo-200 rounded-lg text-[10px] font-bold text-[#6B21A8] hover:bg-purple-50 transition-colors h-[34px] shadow-sm cursor-pointer">
                 <Filter size={14} /> More Filters
               </button>
-              <button className="px-3 py-2 bg-white border border-gray-200 rounded-lg text-[10px] font-bold text-gray-600 hover:bg-gray-50 transition-colors h-[34px] shadow-sm cursor-pointer">
+              <button onClick={handleReset} className="px-3 py-2 bg-white border border-gray-200 rounded-lg text-[10px] font-bold text-gray-600 hover:bg-gray-50 transition-colors h-[34px] shadow-sm cursor-pointer">
                 Reset
               </button>
             </div>
@@ -260,7 +420,7 @@ const DriversListDashboard = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
-                  {drivers.map((d, i) => (
+                  {filteredDrivers.map((d, i) => (
                     <tr key={i} className="hover:bg-gray-50 transition-colors">
                       <td className="py-2 px-3"><input type="checkbox" className="rounded border-gray-300 text-indigo-600 cursor-pointer" /></td>
                       <td className="py-2 px-3">
@@ -269,7 +429,10 @@ const DriversListDashboard = () => {
                           <div>
                             <div 
                               className="font-bold text-gray-900 cursor-pointer hover:text-indigo-600"
-                              onClick={() => setShowDetails(true)}
+                              onClick={() => {
+                                setSelectedDriver(d);
+                                setView('details');
+                              }}
                             >
                               {d.name}
                             </div>
@@ -342,7 +505,7 @@ const DriversListDashboard = () => {
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
               </div>
               <h3 className="text-[11px] font-bold text-[#4C1D95]">AI Driver Insights</h3>
-              <span className="bg-[#6B21A8] text-white text-[9px] font-bold px-1.5 py-0.5 rounded ml-1">BETA</span>
+              <span className="bg-[#6B21A8] text-white text-[9px] font-bold px-1.5 py-0.5 rounded ml-1" style={{ color: '#ffffff' }}>BETA</span>
             </div>
             
             <div className="p-4 flex flex-col gap-4">
@@ -385,7 +548,10 @@ const DriversListDashboard = () => {
               <h3 className="text-[11px] font-bold text-gray-900">Quick Actions</h3>
             </div>
             <div className="p-2 flex flex-col gap-0.5">
-              <button className="flex items-center gap-3 px-3 py-2.5 text-[10px] font-medium text-gray-700 hover:bg-gray-50 rounded-lg text-left transition-colors cursor-pointer">
+              <button 
+                onClick={() => setView('add')}
+                className="flex items-center gap-3 px-3 py-2.5 text-[10px] font-medium text-gray-700 hover:bg-gray-50 rounded-lg text-left transition-colors cursor-pointer"
+              >
                 <UserPlus size={16} className="text-gray-400" /> Add New Driver
               </button>
               <button className="flex items-center gap-3 px-3 py-2.5 text-[10px] font-medium text-gray-700 hover:bg-gray-50 rounded-lg text-left transition-colors cursor-pointer">
